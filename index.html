@@ -96,6 +96,29 @@
     </div>
   </section>
 
+  <section class="wrap section--tight" id="why">
+    <div class="section__head">
+      <p class="eyebrow">Why Sassembly?</p>
+      <h2>An AI-native language for a safe and efficient layer of cyberspace, usable by everyone.</h2>
+      <p style="color: var(--ink-2);">Sassembly is a programming language that people and models write alike, so that cyberspace can evolve rapidly on a layer that is safe, efficient and open to everyone. Fast build, run and execute are part of it, not the point.</p>
+    </div>
+    <div class="grid grid--3">
+      <div class="pillar">
+        <h2 style="font-size: 23px; font-weight: 600;">AI-native</h2>
+        <p>Every operand carries its role in a kāraka sigil, so a statement reads the same to a person and to the parser, and a malformed one is malformed for the same reason in both. Every instruction has a name; there is no escape hatch to a raw encoding.</p>
+      </div>
+      <div class="pillar">
+        <h2 style="font-size: 23px; font-weight: 600;">Safe</h2>
+        <p>A bad access halts with a named refusal, not an opaque fault: out-of-bounds read 0x355, aliasing 0x35b, overflow 0x35c, out-of-bounds write 0x35d. Files need an explicit grant, a clock wait is recorded so a run can be replayed exactly, and the build refuses an image whose native run disagrees with the interpreter.</p>
+      </div>
+      <div class="pillar">
+        <h2 style="font-size: 23px; font-weight: 600;">Efficient</h2>
+        <p>Bare-metal RISC-V RV64 with no LLVM and no external toolchain. The compiler is written in Sassembly and reproduces itself byte for byte; native packages for three targets build and run .t1 programs with no Rust and no emulator.</p>
+      </div>
+    </div>
+    <p style="color: var(--ink-2); padding-top: 18px;">For everyone: the playground runs in a browser with no server and nothing to install, the architecture is royalty-free, and the software is AGPL-3.0-only with a commercial licence available. Sassembly stands beside C and Rust as a systems language. Its limits are listed in <a href="https://github.com/paramtatv/sassembly/blob/v1.2.1-1/LIMITS.md" rel="noopener">LIMITS.md</a>.</p>
+  </section>
+
   <section class="wrap section--tight" style="padding-bottom: 64px;">
     <div class="grid grid--3">
       <div class="pillar">
