@@ -39,6 +39,40 @@ sigils** rather than by position or punctuation. Its compiler is written in
 Sassembly. That compiler, compiled by itself, produces a byte-identical copy of
 itself.
 
+## Why Sassembly?
+
+Sassembly is an **AI-native programming language**. The aim is a language that
+can evolve cyberspace rapidly, and give it a **safe and efficient programming
+layer that is usable by everyone**. Fast build, run and execute are part of
+that, but they are not the point.
+
+* **AI-native.** A language that people and models both write has to leave no
+  room for guessing. Every operand carries its role in a kāraka sigil, so a
+  statement reads the same to a person and to the parser, and a malformed one is
+  malformed for the same reason in both. Every instruction has a name; there is
+  no escape hatch to a raw encoding. A model that writes Sassembly is told, by
+  name, what it got wrong (see [spec/diagnostics.tsv](spec/diagnostics.tsv)).
+* **Safe.** A bad access halts with a named refusal, not an opaque fault:
+  out-of-bounds read `0x355`, aliasing `0x35b`, overflow `0x35c`, out-of-bounds
+  write `0x35d`. Arena handles are checked for generation and object bounds.
+  File access needs an explicit grant, and `..`, absolute paths and symlinks
+  leaving it are refused. A run that waits on the clock is recorded in an event
+  log and can be replayed exactly. The build interprets your program, compares
+  it with the native run, and refuses the image if they disagree.
+* **Efficient.** The compiler is written in Sassembly, targets bare-metal
+  RISC-V RV64 with no LLVM and no external toolchain, and reproduces itself
+  byte for byte (Stage 2 == Stage 1). Native packages for three targets build
+  and run `.t1` programs with no Rust and no emulator, needing only POSIX `sh`,
+  `awk`, `od`, `grep` and `sha256sum` or `shasum`.
+* **For everyone.** The source has no English in it, and it runs in a browser
+  [playground](https://paramtatv.github.io/sassembly/playground.html) with no
+  server and nothing to install. The licence is AGPL-3.0-only, with a
+  commercial licence available.
+
+Sassembly is a systems language on the same footing as C and Rust: it compiles
+to RISC-V and runs natively. What it does today, and what it cannot, is stated
+in [What this cannot do](#what-this-cannot-do) and [LIMITS.md](LIMITS.md).
+
 > [!IMPORTANT]
 > This release completes the language and its self-hosting compiler. It is still
 > a **research artifact**, not an application toolchain — see
