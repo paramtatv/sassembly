@@ -6,6 +6,16 @@
 # with yantra-run's meaning (0 = finisher status 0, 1 = anything else). There is NO yantra-run here:
 # what the native runtime refuses at run time (an unlowered instruction, an MMIO load, a store to
 # a device other than UART/FINISHER, the file window, floats) is reported and exits 1.
+# THE SOCKET (W-377; tools/native-spike/SOCKET.md), the only two flag forms the package takes:
+#   sassembly-run --record-events LOG --listen 127.0.0.1:PORT IMAGE.elf [args...]
+#       serve ONE loopback client natively and write the socket log to LOG. stderr is streamed (the
+#       "socket: listening on" line is how a harness learns the port; PORT 0 asks the system for one).
+#   sassembly-run --events LOG IMAGE.elf [args...]
+#       replay a socket log with no network (LOG must be a socket log; a clock log is refused).
+# These map to the native runtime's own contract, as tools/t1-run.sh maps them: YANTRA_LISTEN,
+# YANTRA_RECORD_EVENTS, YANTRA_SOCK_SENT, YANTRA_SOCK_REPLAY. The four are unset on entry and set only here.
+# The runtime prints "@YANTRA_SOCK_SENT@" where yantra-run prints the digest of the octets sent; this
+# script puts the sha256 there. Nothing falls back: what the runtime refuses is reported and exits 1.
 # env: YANTRA_INPUT, YANTRA_INPUT_NAME, YANTRA_RAM, YANTRA_STEPS (as yantra-run: the native run reads both itself;
 # unset steps = 1000000, StepLimit halts exit 1), SASSEMBLY_NATIVE_CACHE.
 set -u
@@ -13,7 +23,36 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 LIB=$(dirname "$HERE")/lib
 say() { echo "sassembly-run: $*" >&2; }
 [ $# -gt 0 ] || { say "usage: sassembly-run IMAGE.elf [args...]"; exit 64; }
-case $1 in -*) say "REFUSED - $1: the package has no yantra-run flags"; exit 1 ;; esac
+unset YANTRA_LISTEN YANTRA_SOCK_REPLAY YANTRA_SOCK_SENT
+# a socket log: yantra-run's header, or a first record that is an s= one (tools/t1-run.sh is_sock_log)
+is_sock_log() {
+    LC_ALL=C grep -aqF '# yantra-run --record-events --listen (W-377)' "$1" && return 0
+    first=$(LC_ALL=C grep -av '^[[:space:]]*$' "$1" | LC_ALL=C grep -av '^[[:space:]]*#' | head -n 1)
+    case $first in s=*) return 0 ;; esac
+    return 1
+}
+mode= ev_log= listen=
+if [ "$1" = --record-events ] && [ $# -ge 5 ] && [ "$3" = --listen ]; then
+    case $2 in ''|-*) say "REFUSED - --record-events $2: a log path that is empty or reads as a flag"; exit 1 ;; esac
+    case $4 in
+        127.0.0.1:0 | 127.0.0.1:[1-9] | 127.0.0.1:[1-9][0-9] | 127.0.0.1:[1-9][0-9][0-9] | \
+        127.0.0.1:[1-9][0-9][0-9][0-9] | 127.0.0.1:[1-9][0-9][0-9][0-9][0-9]) ;;
+        *) say "REFUSED - --listen $4: the package serves 127.0.0.1:PORT only (the loopback, a decimal port with no leading zero); nothing was bound"; exit 1 ;;
+    esac
+    [ "${4#127.0.0.1:}" -le 65535 ] || { say "REFUSED - --listen $4: the port is past 65535; nothing was bound"; exit 1; }
+    mode=listen ev_log=$2 listen=$4
+    shift 4
+elif [ "$1" = --events ] && [ $# -ge 3 ]; then
+    case $2 in ''|-*) say "REFUSED - --events $2: a log path that is empty or reads as a flag"; exit 1 ;; esac
+    { [ -f "$2" ] && [ -r "$2" ]; } || { say "REFUSED - --events $2: cannot read the log"; exit 1; }
+    is_sock_log "$2" || { say "REFUSED - --events $2: not a socket log (the package replays socket logs only)"; exit 1; }
+    mode=replay ev_log=$2
+    shift 2
+elif [ "$1" = --listen ] || [ "$1" = --record-events ] || [ "$1" = --events ]; then
+    say "REFUSED - $1: the package takes '--record-events LOG --listen 127.0.0.1:PORT IMAGE' and '--events LOG IMAGE' only"
+    exit 1
+fi
+case $1 in -*) say "REFUSED - $1: the package has no other yantra-run flags"; exit 1 ;; esac
 for v in YANTRA_VERDICT YANTRA_SCANOUT YANTRA_VIRTIO_DEFER YANTRA_WATERMARK; do
     eval "[ -z \"\${$v+x}\" ]" || { say "REFUSED - $v is a yantra-only feature (no yantra-run in this package)"; exit 1; }
 done
@@ -39,9 +78,53 @@ if ! { [ -s "$nat" ] && [ "$(sha < "$nat")" = "$(cat "$nat.sha256" 2>/dev/null)"
 fi
 work=$(mktemp -d "${TMPDIR:-/tmp}/sassembly-run.XXXXXX") || exit 1
 trap 'rm -rf "$work"' EXIT
-"$nat" "$@" > "$work/out" 2> "$work/err"
-rc=$?
-cat "$work/out"; cat "$work/err" >&2
+sent_sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum; else shasum -a 256; fi | cut -d' ' -f1; }
+# the report line's marker becomes the sha256 of what the program sent (yantra-run's "sent sha256")
+report() {
+    case $1 in
+        "socket: "*" sent sha256 @YANTRA_SOCK_SENT@") printf '%s%s\n' "${1%@YANTRA_SOCK_SENT@}" "$(sent_sha < "$work/sent")" ;;
+        *) printf '%s\n' "$1" ;;
+    esac
+}
+if [ "$mode" = listen ]; then
+    # LIVE: stdout and stderr are streamed, not held. The log is written beside the run and published to LOG
+    # when the run ends, and only if the listener was bound (before that, nothing crossed a connection).
+    : > "$work/sent"; : > "$work/err"
+    publish() { if grep -aq '^socket: listening on ' "$work/err" && [ -f "$work/events.log" ]; then cp "$work/events.log" "$ev_log"; fi; }
+    trap 'publish; rm -rf "$work"' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' TERM HUP
+    exec 3>&1
+    { YANTRA_LISTEN=$listen YANTRA_RECORD_EVENTS="$work/events.log" YANTRA_SOCK_SENT="$work/sent" \
+          "$nat" "$@" 2>&1 >&3 3>&-; echo $? > "$work/rc"; } |
+    while IFS= read -r line || [ -n "$line" ]; do
+        printf '%s\n' "$line" >> "$work/err"
+        report "$line" >&2
+    done
+    exec 3>&-
+    rc=$(cat "$work/rc" 2>/dev/null) || rc=1
+    [ -n "$rc" ] || rc=1
+elif [ "$mode" = replay ]; then
+    # REPLAY: the runtime maps the log read-only and delivers one record per wait; no network, no new log.
+    : > "$work/sent"
+    YANTRA_SOCK_REPLAY=$ev_log YANTRA_SOCK_SENT="$work/sent" "$nat" "$@" > "$work/out" 2> "$work/err"
+    rc=$?
+    cat "$work/out"
+    while IFS= read -r line || [ -n "$line" ]; do report "$line"; done < "$work/err" >&2
+    # a log LONGER than the run: the program finished with records left over, so this log is not this run's
+    if [ "$rc" -eq 0 ]; then
+        have=$(LC_ALL=C grep -ac '^[[:space:]]*s=' "$ev_log")
+        took=$(sed -n 's/^socket: .* octets received in \([0-9][0-9]*\) records, .*/\1/p' "$work/err" | tail -n 1)
+        if [ -n "$took" ] && [ "$took" -lt "$have" ]; then
+            say "REFUSED - the log holds $have records and the program took $took: the log is LONGER than this run's waits, so it is not this run's log"
+            exit 1
+        fi
+    fi
+else
+    "$nat" "$@" > "$work/out" 2> "$work/err"
+    rc=$?
+    cat "$work/out"; cat "$work/err" >&2
+fi
 # the native runtime's own "halt: BadAccess (…)" only; yantra's form "halt: BadAccess { pc, addr }" (a UART or FINISHER
 # load) is a program fault the native run answers the same way, not a missing feature (as tools/t1-run.sh)
 if grep -aq '^native: \(not in milestone 1\|jump to\|refused a store\)\|^halt: BadAccess (' "$work/err"; then
