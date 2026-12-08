@@ -104,6 +104,8 @@ Each wait writes one group: `t=`, any `f=` lines, then exactly one event line. T
 
 ## Questions for the owner
 
+Ruled by the owner on 2026-12-09: **Q1** the loopback by default, any other address only with a second, explicit flag. **Q2** a live run may go without a log and says so in its first line; recording and exact replay stay available. **Q3** the native runtime is the first implementation, and the reference is a probe set with recorded transcripts. Q4 (names) and Q5 (caps) are open.
+
 - **Q1. Addresses other than the loopback.** W-377 refuses them before any bind ("this device serves the loopback only"). A server runtime needs to listen on other addresses. Proposed: this device binds the loopback by default and any other address only with a second, explicit flag. The alternative is to keep the loopback rule and require a host-side proxy in front.
 - **Q2. Running without a log.** W-377 accepts `--listen` only right after `--record-events`. A server that runs for weeks cannot log every octet it receives. Proposed: this device may run live with no log, and says so in its first line; recording stays available and replay stays exact. The alternative is to keep the log mandatory and add rotation.
 - **Q3. The reference engine.** W-377's reference is `crates/yantra/src/socket.rs`, and the native runtime must print what it prints. The Rust is no longer in the v1.2 tree. Either the Rust `yantra-run` gains this device first and stays the reference, or the native runtime is the first implementation and the reference is a probe set with recorded transcripts.
