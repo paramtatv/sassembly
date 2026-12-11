@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sassembly — sorting in Sanskrit, against C, Rust and Python</title>
+<meta name="description" content="Six sorting algorithms written in Sassembly .t1 with Sanskrit keywords, measured against the same algorithms in C, Rust and Python on one Apple M5 Max. Identical checksums in all four languages.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Tiro+Devanagari+Sanskrit&family=Tiro+Devanagari+Hindi&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
+<script src="assets/i18n.js"></script>
+<style>
+.perf-langs h3{margin-top:28px}
+.perf-wrap{overflow-x:auto}
+table.perf{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px;margin:10px 0 6px;min-width:560px}
+table.perf th,table.perf td{border-bottom:1px solid var(--rule);padding:6px 10px;text-align:right;white-space:nowrap}
+table.perf th:first-child,table.perf td:first-child{text-align:left}
+table.perf th{color:var(--ink-2);border-bottom-color:var(--rule-2)}
+.algo h3{margin-top:30px}.algo .gloss{font-size:15px;color:var(--ink-2)}details{margin:8px 0 18px}summary{cursor:pointer;font-family:"IBM Plex Mono",monospace;font-size:14px}.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin:18px 0 8px}.figs div{border-left:3px solid var(--accent,#c0532b);padding:4px 0 4px 14px}.figs b{display:block;font-size:30px}table.gl td,table.gl th{text-align:left!important}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap masthead__in">
+    <a class="brand" href="index.html">
+      <span class="brand__deva">संस्कृतयन्त्रम्</span>
+      <span class="brand__latin">Sassembly</span>
+    </a>
+    <span class="mark" aria-hidden="true">॥</span>
+    <nav class="nav" aria-label="मुख्यम्">
+      <a href="learn.html" data-i18n="nav.learn">अध्ययनम्</a>
+      <a href="reference.html" data-i18n="nav.reference">सन्दर्भः</a>
+      <a href="playground.html" data-i18n="nav.playground">प्रयोगक्षेत्रम्</a>
+      <a href="press.html" data-i18n="nav.press">वार्ताविभागः</a>
+      <a href="downloads.html" data-i18n="nav.downloads">अवतरणम्</a>
+    </nav>
+    <label class="sr-only" for="lang" data-i18n="lang.label">भाषा</label>
+    <select class="langpick" id="lang">
+      <option value="sa">संस्कृतम्</option>
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <button class="themetoggle" type="button" aria-pressed="false" aria-label="Switch to dark theme">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a class="btn btn--sm" href="downloads.html" data-i18n="nav.cta">साधनशृङ्खलां प्राप्नुहि</a>
+  </div>
+</header>
+
+<main>
+  <section class="wrap section">
+    <div class="section__head">
+      <h2>Sorting in Sanskrit: six algorithms against C, Rust and Python</h2>
+      <span class="mark" aria-hidden="true">॥</span>
+      <span class="section__note">measured 2026-12-11, one Apple M5 Max</span>
+    </div>
+<section class="perf-langs algo">
+<p>Bubble, selection, insertion, merge, quick and heap sort, written in Sassembly's <code>.t1</code> language with Sanskrit keywords, then written again, line for line, in C, Rust and Python. Every program fills an array with the same pseudo-random numbers, sorts it, checks the order and prints a checksum. <strong>All four languages print the same checksum for every algorithm.</strong></p>
+<div class="figs">
+<div><b>2.4–4.8×</b>faster than Python, sort time, all six algorithms</div>
+<div><b>2.5–26×</b>slower than C -O2 (selection sort is closest)</div>
+<div><b>8,856 octets</b>the Sassembly ELF holding all six sorts; Rust's binary is 460,344</div>
+<div><b>0 C, 0 LLVM</b>the compiler is written in Sassembly; RISC-V code is translated to native</div>
+</div>
+
+<h3>Sort time, milliseconds (median of 5 runs minus the fill-and-check baseline)</h3>
+<p>Python's O(n²) rows are the median of 3 runs. "vs Python" is how many times faster Sassembly is; "vs C" is how many times slower.</p>
+<div class="perf-wrap"><table class="perf">
+<tr><th>algorithm</th><th>n</th><th>sassembly</th><th>c -O2</th><th>rust -O</th><th>python</th><th>vs python</th><th>vs c</th></tr>
+<tr><td>bubble sort <span lang="sa">(बुद्बुदक्रमः)</span></td><td>5,000</td><td>105.5</td><td>8.8</td><td>8.6</td><td>428.3</td><td>4.1×</td><td>12.1×</td></tr>
+<tr><td>selection sort <span lang="sa">(चयनक्रमः)</span></td><td>5,000</td><td>53.9</td><td>21.8</td><td>19.6</td><td>236.7</td><td>4.4×</td><td>2.5×</td></tr>
+<tr><td>insertion sort <span lang="sa">(निवेशनक्रमः)</span></td><td>5,000</td><td>42.3</td><td>1.6</td><td>1.5</td><td>202.0</td><td>4.8×</td><td>25.9×</td></tr>
+<tr><td>merge sort <span lang="sa">(संयोजनक्रमः)</span></td><td>200,000</td><td>66.8</td><td>10.6</td><td>9.2</td><td>173.0</td><td>2.6×</td><td>6.3×</td></tr>
+<tr><td>quicksort <span lang="sa">(क्षिप्रक्रमः)</span></td><td>200,000</td><td>61.6</td><td>9.0</td><td>9.3</td><td>157.8</td><td>2.6×</td><td>6.8×</td></tr>
+<tr><td>heapsort <span lang="sa">(राशिक्रमः)</span></td><td>200,000</td><td>115.8</td><td>11.7</td><td>11.4</td><td>277.9</td><td>2.4×</td><td>9.9×</td></tr>
+</table></div>
+
+<h3>Whole program, wall milliseconds, median (min–max)</h3>
+<div class="perf-wrap"><table class="perf">
+<tr><th>program</th><th>n</th><th>sassembly</th><th>c -O2</th><th>rust -O</th><th>python</th><th>checksum (all four)</th></tr>
+<tr><td>fill + check only</td><td>5,000</td><td>3.9 (2.9–4.3)</td><td>3.8 (3.4–3954.4)</td><td>4.4 (3.8–4175.5)</td><td>22.1 (21.3–27.1)</td><td>13493134545415384</td></tr>
+<tr><td>bubble sort</td><td>5,000</td><td>109.4 (107.1–114.0)</td><td>12.6 (12.4–13.8)</td><td>12.9 (12.6–13.2)</td><td>450.4 (443.7–458.3)</td><td>17942536971296200</td></tr>
+<tr><td>selection sort</td><td>5,000</td><td>57.8 (56.6–63.9)</td><td>25.7 (24.2–27.6)</td><td>24.0 (23.6–25.0)</td><td>258.8 (257.5–262.1)</td><td>17942536971296200</td></tr>
+<tr><td>insertion sort</td><td>5,000</td><td>46.2 (44.9–49.4)</td><td>5.5 (5.2–6.7)</td><td>5.9 (5.2–6.4)</td><td>224.1 (220.8–225.3)</td><td>17942536971296200</td></tr>
+<tr><td>fill + check only</td><td>200,000</td><td>8.6 (7.4–9.1)</td><td>3.9 (3.7–4.6)</td><td>4.9 (4.1–5.4)</td><td>51.5 (50.0–52.0)</td><td>3020593596832377536</td></tr>
+<tr><td>merge sort</td><td>200,000</td><td>75.4 (74.2–77.7)</td><td>14.5 (14.0–15.3)</td><td>14.1 (13.7–14.2)</td><td>224.5 (210.6–232.6)</td><td>10176670113210010556</td></tr>
+<tr><td>quicksort</td><td>200,000</td><td>70.2 (66.7–74.4)</td><td>12.9 (12.7–14.0)</td><td>14.2 (13.3–14.8)</td><td>209.2 (188.3–238.9)</td><td>10176670113210010556</td></tr>
+<tr><td>heapsort</td><td>200,000</td><td>124.4 (120.1–129.2)</td><td>15.7 (15.0–16.1)</td><td>16.3 (16.0–17.4)</td><td>329.4 (320.6–358.9)</td><td>10176670113210010556</td></tr>
+</table></div>
+<p>Each max column includes the first run. The 3.95 s and 4.18 s maximums for C and Rust are the first launch of a freshly built binary; every later run took 3.4–4.7 ms.</p>
+<p>The fill-and-check rows show start-up plus filling and checking the array: 3.9 ms for Sassembly against 3.8 ms for C and 22.1 ms for Python at 5,000 numbers.</p>
+
+<h3>Setup</h3>
+<ul>
+<li>Host: Apple M5 Max, macOS 27.0.1, load average about 4 on 18 cores.</li>
+<li>Sassembly: the public v1.2.1 native package for macOS arm64. <code>sassembly-build</code> compiles the <code>.t1</code> to a RISC-V ELF; <code>sassembly-run</code> translates it once to a native image and caches it. The native image was timed directly with <code>YANTRA_STEPS</code> raised, because the wrapper stops a program at 1,000,000 instructions by default. The one-time translation (2–5 s) is not counted.</li>
+<li>C: Apple clang 21.0.0, <code>-O2</code>. Rust: rustc 1.94.0, <code>-O</code>. Python: 3.14.7, plain lists, no NumPy.</li>
+<li>Numbers: <code>x = (x × 1103515245 + 12345) &amp; (2³¹ − 1)</code>, seed 12345. Checksum: the wrapping sum of <code>a[i] × (i + 1)</code>. O(n²) sorts use 5,000 numbers; O(n log n) sorts use 200,000.</li>
+<li>The algorithms are the same in all four languages: bubble with an early exit, selection, insertion, bottom-up merge through a second array copied back after each pass, quicksort with a Lomuto partition and the middle element as pivot, and heapsort with sift-down.</li>
+</ul>
+
+<h3>What the numbers mean</h3>
+<ul>
+<li>Sassembly beats CPython on every algorithm, by 2.4–4.8×, with no JIT and no runtime library.</li>
+<li>C and Rust are faster: C by 2.5× on selection sort up to 26× on insertion sort, Rust by 2.7× up to 28×. The widest gap is insertion sort's tight shifting loop, which LLVM optimises hard. Sassembly code is compiled for RISC-V and then translated, with no LLVM.</li>
+<li>Every Sassembly array access is bounds-checked: an index past the end halts with a named refusal (<code>0x355</code> read, <code>0x35d</code> write) instead of corrupting memory.</li>
+<li>These results agree with the four-workload comparison on the <a href="perf.html">performance page</a>.</li>
+</ul>
+
+<h3>Words you will meet in the code</h3>
+<div class="perf-wrap"><table class="perf gl">
+<tr><th>word</th><th>meaning</th><th>word</th><th>meaning</th></tr>
+<tr><td lang="sa">वृत्तिः</td><td>routine</td><td lang="sa">सूची</td><td>list (the array)</td></tr>
+<tr><td lang="sa">आदाय … ऽ …</td><td>taking … and …</td><td lang="sa">संख्या</td><td>count</td></tr>
+<tr><td lang="sa">चरः … भवति</td><td>variable … becomes</td><td lang="sa">विनिमयः</td><td>swap</td></tr>
+<tr><td lang="sa">यावत् … आदि … इति</td><td>while … begin … end</td><td lang="sa">धुरी</td><td>pivot</td></tr>
+<tr><td lang="sa">यदि … अन्यथा</td><td>if … else</td><td lang="sa">कुञ्जी</td><td>key</td></tr>
+<tr><td lang="sa">अङ्कः … अन्तः</td><td>index … end (a[i])</td><td lang="sa">सहाय</td><td>helper array</td></tr>
+<tr><td lang="sa">न्यूनम् · अधिकम् · समम्</td><td>less · greater · equal</td><td lang="sa">मूल · शिशु</td><td>root · child (heap)</td></tr>
+<tr><td lang="sa">योगः · वियोगः · गुणनम्</td><td>plus · minus · times</td><td lang="sa">परिवर्तितम्</td><td>swapped (a flag)</td></tr>
+</table></div>
+<p>A call is written by juxtaposition: <code lang="sa">विनिमयः सूची क ख</code> is <code>swap(a, i, j)</code>. One rule matters for sorting: a routine may grow only its own array, so <code lang="sa">चालनम्</code> sizes the list and the sorts write in place.</p>
+
+<h3>The six algorithms in Sassembly</h3>
+<h3>bubble sort — <span lang="sa">बुद्बुदक्रमः</span></h3>
+<p class="gloss">बुद्बुद = bubble; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ बुद्बुदक्रमः — bubble sort with an early exit.
+वृत्तिः बुद्बुदक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ संख्या ॱॱ न६४ ददाति न६४ आदि
+    चरः परिवर्तितम् ॱॱ न६४ भवति १ ।
+    चरः सीमा ॱॱ न६४ भवति संख्या ।
+    यावत् परिवर्तितम् समम् १ आदि
+        परिवर्तितम् भवति ० ।
+        चरः क ॱॱ न६४ भवति १ ।
+        यावत् क न्यूनम् सीमा आदि
+            चरः पूर्व ॱॱ न६४ भवति क वियोगः १ ।
+            चरः प्रथम ॱॱ न६४ भवति सूची अङ्कः पूर्व अन्तः ।
+            चरः अपर ॱॱ न६४ भवति सूची अङ्कः क अन्तः ।
+            यदि प्रथम अधिकम् अपर आदि
+                सूची अङ्कः पूर्व अन्तः भवति अपर ।
+                सूची अङ्कः क अन्तः भवति प्रथम ।
+                परिवर्तितम् भवति १ ।
+            इति
+            क भवति क योगः १ ।
+        इति
+        सीमा भवति सीमा वियोगः १ ।
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+<h3>selection sort — <span lang="sa">चयनक्रमः</span></h3>
+<p class="gloss">चयन = choosing; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ चयनक्रमः — selection sort.
+वृत्तिः चयनक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ संख्या ॱॱ न६४ ददाति न६४ आदि
+    चरः क ॱॱ न६४ भवति ० ।
+    यावत् क न्यूनम् संख्या आदि
+        चरः लघु ॱॱ न६४ भवति क ।
+        चरः ख ॱॱ न६४ भवति क योगः १ ।
+        यावत् ख न्यूनम् संख्या आदि
+            यदि सूची अङ्कः ख अन्तः न्यूनम् सूची अङ्कः लघु अन्तः आदि
+                लघु भवति ख ।
+            इति
+            ख भवति ख योगः १ ।
+        इति
+        चरः र ॱॱ न६४ भवति विनिमयः सूची क लघु ।
+        क भवति क योगः १ ।
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+<h3>insertion sort — <span lang="sa">निवेशनक्रमः</span></h3>
+<p class="gloss">निवेशन = inserting; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ निवेशनक्रमः — insertion sort.
+वृत्तिः निवेशनक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ संख्या ॱॱ न६४ ददाति न६४ आदि
+    चरः क ॱॱ न६४ भवति १ ।
+    यावत् क न्यूनम् संख्या आदि
+        चरः कुञ्जी ॱॱ न६४ भवति सूची अङ्कः क अन्तः ।
+        चरः ख ॱॱ न६४ भवति क ।
+        चरः चलतु ॱॱ न६४ भवति १ ।
+        यावत् चलतु समम् १ आदि
+            यदि ख अधिकम् ० आदि
+                चरः पूर्व ॱॱ न६४ भवति सूची अङ्कः ख वियोगः १ अन्तः ।
+                यदि पूर्व अधिकम् कुञ्जी आदि
+                    सूची अङ्कः ख अन्तः भवति पूर्व ।
+                    ख भवति ख वियोगः १ ।
+                इति अन्यथा आदि
+                    चलतु भवति ० ।
+                इति
+            इति अन्यथा आदि
+                चलतु भवति ० ।
+            इति
+        इति
+        सूची अङ्कः ख अन्तः भवति कुञ्जी ।
+        क भवति क योगः १ ।
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+<h3>merge sort — <span lang="sa">संयोजनक्रमः</span></h3>
+<p class="gloss">संयोजन = joining; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ संयोजनक्रमः — bottom-up merge sort through a second array, copied back after each pass.
+वृत्तिः संयोजनक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ संख्या ॱॱ न६४ ददाति न६४ आदि
+    चरः सहाय ॱॱ अङ्कः अन्तः न६४ भवति ० ।
+    चरः ज ॱॱ न६४ भवति ० ।
+    यावत् ज न्यूनम् संख्या आदि
+        सहाय अङ्कः ज अन्तः भवति ० ।
+        ज भवति ज योगः १ ।
+    इति
+    चरः विस्तार ॱॱ न६४ भवति १ ।
+    यावत् विस्तार न्यूनम् संख्या आदि
+        चरः निम्न ॱॱ न६४ भवति ० ।
+        यावत् निम्न न्यूनम् संख्या आदि
+            चरः मध्य ॱॱ न६४ भवति निम्न योगः विस्तार ।
+            यदि मध्य अधिकम् संख्या आदि
+                मध्य भवति संख्या ।
+            इति
+            चरः उच्च ॱॱ न६४ भवति मध्य योगः विस्तार ।
+            यदि उच्च अधिकम् संख्या आदि
+                उच्च भवति संख्या ।
+            इति
+            चरः क ॱॱ न६४ भवति निम्न ।
+            चरः ख ॱॱ न६४ भवति मध्य ।
+            चरः ग ॱॱ न६४ भवति निम्न ।
+            यावत् ग न्यूनम् उच्च आदि
+                चरः वामतः ॱॱ न६४ भवति ० ।
+                यदि क न्यूनम् मध्य आदि
+                    यदि ख न्यूनम् उच्च आदि
+                        यदि सूची अङ्कः ख अन्तः न्यूनम् सूची अङ्कः क अन्तः आदि
+                            वामतः भवति ० ।
+                        इति अन्यथा आदि
+                            वामतः भवति १ ।
+                        इति
+                    इति अन्यथा आदि
+                        वामतः भवति १ ।
+                    इति
+                इति
+                यदि वामतः समम् १ आदि
+                    सहाय अङ्कः ग अन्तः भवति सूची अङ्कः क अन्तः ।
+                    क भवति क योगः १ ।
+                इति अन्यथा आदि
+                    सहाय अङ्कः ग अन्तः भवति सूची अङ्कः ख अन्तः ।
+                    ख भवति ख योगः १ ।
+                इति
+                ग भवति ग योगः १ ।
+            इति
+            निम्न भवति उच्च ।
+        इति
+        चरः प्रति ॱॱ न६४ भवति ० ।
+        यावत् प्रति न्यूनम् संख्या आदि
+            सूची अङ्कः प्रति अन्तः भवति सहाय अङ्कः प्रति अन्तः ।
+            प्रति भवति प्रति योगः १ ।
+        इति
+        विस्तार भवति विस्तार गुणनम् २ ।
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+<h3>quicksort — <span lang="sa">क्षिप्रक्रमः</span></h3>
+<p class="gloss">क्षिप्र = quick; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ क्षिप्रक्रमः — quicksort, Lomuto partition, middle element as pivot; हि is exclusive.
+वृत्तिः क्षिप्रक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ नि ॱॱ न६४ ऽ हि ॱॱ न६४ ददाति न६४ आदि
+    चरः आयाम ॱॱ न६४ भवति हि वियोगः नि ।
+    यदि आयाम न्यूनम् २ आदि
+        प्रत्यागमनम् ० ।
+    इति
+    चरः मध्य ॱॱ न६४ भवति नि योगः आयाम विभाजनम् २ ।
+    चरः अन्त्य ॱॱ न६४ भवति हि वियोगः १ ।
+    चरः र ॱॱ न६४ भवति विनिमयः सूची मध्य अन्त्य ।
+    चरः धुरी ॱॱ न६४ भवति सूची अङ्कः अन्त्य अन्तः ।
+    चरः स्थान ॱॱ न६४ भवति नि ।
+    चरः क ॱॱ न६४ भवति नि ।
+    यावत् क न्यूनम् अन्त्य आदि
+        यदि सूची अङ्कः क अन्तः न्यूनम् धुरी आदि
+            चरः स ॱॱ न६४ भवति विनिमयः सूची क स्थान ।
+            स्थान भवति स्थान योगः १ ।
+        इति
+        क भवति क योगः १ ।
+    इति
+    चरः ल ॱॱ न६४ भवति विनिमयः सूची स्थान अन्त्य ।
+    चरः परः ॱॱ न६४ भवति स्थान योगः १ ।
+    चरः व ॱॱ न६४ भवति क्षिप्रक्रमः सूची नि स्थान ।
+    चरः श ॱॱ न६४ भवति क्षिप्रक्रमः सूची परः हि ।
+    प्रत्यागमनम् ० ।
+इति</pre>
+<h3>heapsort — <span lang="sa">राशिक्रमः</span></h3>
+<p class="gloss">राशि = heap; क्रमः = order, sorting.</p>
+<pre class="code-deva">॰ अवरोहणम् — sift a value down a max-heap held in सूची[0..अन्त).
+वृत्तिः अवरोहणम् आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ मूल ॱॱ न६४ ऽ अन्त ॱॱ न६४ ददाति न६४ आदि
+    चरः चलतु ॱॱ न६४ भवति १ ।
+    यावत् चलतु समम् १ आदि
+        चरः शिशु ॱॱ न६४ भवति मूल गुणनम् २ योगः १ ।
+        यदि शिशु न्यूनम् अन्त आदि
+            चरः वर ॱॱ न६४ भवति मूल ।
+            यदि सूची अङ्कः वर अन्तः न्यूनम् सूची अङ्कः शिशु अन्तः आदि
+                वर भवति शिशु ।
+            इति
+            चरः द्वितीय ॱॱ न६४ भवति शिशु योगः १ ।
+            यदि द्वितीय न्यूनम् अन्त आदि
+                यदि सूची अङ्कः वर अन्तः न्यूनम् सूची अङ्कः द्वितीय अन्तः आदि
+                    वर भवति द्वितीय ।
+                इति
+            इति
+            यदि वर समम् मूल आदि
+                चलतु भवति ० ।
+            इति अन्यथा आदि
+                चरः र ॱॱ न६४ भवति विनिमयः सूची मूल वर ।
+                मूल भवति वर ।
+            इति
+        इति अन्यथा आदि
+            चलतु भवति ० ।
+        इति
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+<pre class="code-deva">॰ राशिक्रमः — heapsort.
+वृत्तिः राशिक्रमः आदाय सूची ॱॱ अङ्कः अन्तः न६४ ऽ संख्या ॱॱ न६४ ददाति न६४ आदि
+    चरः आरम्भ ॱॱ न६४ भवति संख्या विभाजनम् २ ।
+    यावत् आरम्भ अधिकम् ० आदि
+        आरम्भ भवति आरम्भ वियोगः १ ।
+        चरः र ॱॱ न६४ भवति अवरोहणम् सूची आरम्भ संख्या ।
+    इति
+    चरः अन्त्य ॱॱ न६४ भवति संख्या ।
+    यावत् अन्त्य अधिकम् १ आदि
+        अन्त्य भवति अन्त्य वियोगः १ ।
+        चरः स ॱॱ न६४ भवति विनिमयः सूची ० अन्त्य ।
+        चरः ल ॱॱ न६४ भवति अवरोहणम् सूची ० अन्त्य ।
+    इति
+    प्रत्यागमनम् ० ।
+इति</pre>
+
+<h3>The same algorithms in C, Rust and Python</h3>
+<details><summary>sorts.c (18 lines)</summary><pre class="code-mono code-mono--dark">/* Six sorts, same algorithms, LCG and checksum as क्रमणम्.t1. usage: sorts ALG N */
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;stdint.h&gt;
+typedef uint64_t u64;
+static void fill(u64 *a, u64 n){ u64 x=12345; for(u64 i=0;i&lt;n;i++){ x=(x*1103515245u+12345u)&amp;2147483647u; a[i]=x; } }
+static void check(u64 *a, u64 n){ u64 ok=1,s=0; for(u64 i=0;i&lt;n;i++){ s+=a[i]*(i+1); if(i&gt;0&amp;&amp;a[i-1]&gt;a[i]) ok=0; } printf(&quot;%llu %llu\n&quot;,(unsigned long long)ok,(unsigned long long)s); }
+static void swp(u64 *a,u64 i,u64 j){ u64 t=a[i]; a[i]=a[j]; a[j]=t; }
+static void bubble(u64 *a,u64 n){ int ch=1; u64 lim=n; while(ch){ ch=0; for(u64 k=1;k&lt;lim;k++){ if(a[k-1]&gt;a[k]){ swp(a,k-1,k); ch=1; } } lim--; } }
+static void selection(u64 *a,u64 n){ for(u64 i=0;i&lt;n;i++){ u64 m=i; for(u64 j=i+1;j&lt;n;j++) if(a[j]&lt;a[m]) m=j; swp(a,i,m); } }
+static void insertion(u64 *a,u64 n){ for(u64 i=1;i&lt;n;i++){ u64 key=a[i], j=i; while(j&gt;0&amp;&amp;a[j-1]&gt;key){ a[j]=a[j-1]; j--; } a[j]=key; } }
+static void merge(u64 *a,u64 n){ u64 *t=calloc(n,8); for(u64 w=1;w&lt;n;w*=2){ for(u64 lo=0;lo&lt;n;lo+=2*w){ u64 mid=lo+w&gt;n?n:lo+w, hi=mid+w&gt;n?n:mid+w, i=lo,j=mid; for(u64 k=lo;k&lt;hi;k++){ if(i&lt;mid&amp;&amp;(j&gt;=hi||!(a[j]&lt;a[i]))) t[k]=a[i++]; else t[k]=a[j++]; } } for(u64 p=0;p&lt;n;p++) a[p]=t[p]; } free(t); }
+static void quick(u64 *a,u64 lo,u64 hi){ if(hi-lo&lt;2) return; u64 mid=lo+(hi-lo)/2, last=hi-1; swp(a,mid,last); u64 piv=a[last], st=lo; for(u64 k=lo;k&lt;last;k++) if(a[k]&lt;piv){ swp(a,k,st); st++; } swp(a,st,last); quick(a,lo,st); quick(a,st+1,hi); }
+static void sift(u64 *a,u64 root,u64 end){ for(;;){ u64 c=2*root+1; if(c&gt;=end) return; u64 b=root; if(a[b]&lt;a[c]) b=c; if(c+1&lt;end&amp;&amp;a[b]&lt;a[c+1]) b=c+1; if(b==root) return; swp(a,root,b); root=b; } }
+static void heap(u64 *a,u64 n){ for(u64 s=n/2;s&gt;0;){ s--; sift(a,s,n);} for(u64 e=n;e&gt;1;){ e--; swp(a,0,e); sift(a,0,e);} }
+int main(int c,char**v){ int alg=atoi(v[1]); u64 n=strtoull(v[2],0,10); u64 *a=calloc(n,8); fill(a,n);
+ switch(alg){case 1:bubble(a,n);break;case 2:selection(a,n);break;case 3:insertion(a,n);break;case 4:merge(a,n);break;case 5:quick(a,0,n);break;case 6:heap(a,n);break;}
+ check(a,n); return 0; }
+</pre></details>
+<details><summary>sorts.rs (12 lines)</summary><pre class="code-mono code-mono--dark">// Six sorts, same algorithms, LCG and checksum as क्रमणम्.t1. usage: sorts ALG N
+fn fill(a:&amp;mut [u64]){ let mut x:u64=12345; for v in a.iter_mut(){ x=(x.wrapping_mul(1103515245).wrapping_add(12345))&amp;2147483647; *v=x; } }
+fn check(a:&amp;[u64]){ let mut ok=1u64; let mut s=0u64; for i in 0..a.len(){ s=s.wrapping_add(a[i].wrapping_mul(i as u64+1)); if i&gt;0&amp;&amp;a[i-1]&gt;a[i]{ok=0;} } println!(&quot;{} {}&quot;,ok,s); }
+fn bubble(a:&amp;mut [u64]){ let mut ch=true; let mut lim=a.len(); while ch { ch=false; for k in 1..lim { if a[k-1]&gt;a[k]{ a.swap(k-1,k); ch=true; } } lim-=1; } }
+fn selection(a:&amp;mut [u64]){ let n=a.len(); for i in 0..n { let mut m=i; for j in i+1..n { if a[j]&lt;a[m]{m=j;} } a.swap(i,m); } }
+fn insertion(a:&amp;mut [u64]){ for i in 1..a.len(){ let key=a[i]; let mut j=i; while j&gt;0&amp;&amp;a[j-1]&gt;key { a[j]=a[j-1]; j-=1; } a[j]=key; } }
+fn merge(a:&amp;mut [u64]){ let n=a.len(); let mut t=vec![0u64;n]; let mut w=1; while w&lt;n { let mut lo=0; while lo&lt;n { let mid=(lo+w).min(n); let hi=(mid+w).min(n); let (mut i,mut j)=(lo,mid); for k in lo..hi { if i&lt;mid&amp;&amp;(j&gt;=hi||!(a[j]&lt;a[i])) { t[k]=a[i]; i+=1; } else { t[k]=a[j]; j+=1; } } lo=hi; } a.copy_from_slice(&amp;t); w*=2; } }
+fn quick(a:&amp;mut [u64],lo:usize,hi:usize){ if hi-lo&lt;2 {return;} let mid=lo+(hi-lo)/2; let last=hi-1; a.swap(mid,last); let piv=a[last]; let mut st=lo; for k in lo..last { if a[k]&lt;piv { a.swap(k,st); st+=1; } } a.swap(st,last); quick(a,lo,st); quick(a,st+1,hi); }
+fn sift(a:&amp;mut [u64],mut root:usize,end:usize){ loop { let c=2*root+1; if c&gt;=end {return;} let mut b=root; if a[b]&lt;a[c]{b=c;} if c+1&lt;end&amp;&amp;a[b]&lt;a[c+1]{b=c+1;} if b==root {return;} a.swap(root,b); root=b; } }
+fn heap(a:&amp;mut [u64]){ let n=a.len(); let mut s=n/2; while s&gt;0 { s-=1; sift(a,s,n);} let mut e=n; while e&gt;1 { e-=1; a.swap(0,e); sift(a,0,e);} }
+fn main(){ let v:Vec&lt;String&gt;=std::env::args().collect(); let alg:u32=v[1].parse().unwrap(); let n:usize=v[2].parse().unwrap(); let mut a=vec![0u64;n]; fill(&amp;mut a);
+ match alg {1=&gt;bubble(&amp;mut a),2=&gt;selection(&amp;mut a),3=&gt;insertion(&amp;mut a),4=&gt;merge(&amp;mut a),5=&gt;quick(&amp;mut a,0,n),6=&gt;heap(&amp;mut a),_=&gt;{}} check(&amp;a); }
+</pre></details>
+<details><summary>sorts.py (79 lines)</summary><pre class="code-mono code-mono--dark">&quot;&quot;&quot;Six sorts, same algorithms, LCG and checksum as क्रमणम्.t1. usage: sorts.py ALG N&quot;&quot;&quot;
+import sys
+M = (1 &lt;&lt; 64) - 1
+def fill(n):
+    a, x = [0] * n, 12345
+    for i in range(n):
+        x = (x * 1103515245 + 12345) &amp; 2147483647
+        a[i] = x
+    return a
+def check(a):
+    ok, s = 1, 0
+    for i in range(len(a)):
+        s = (s + a[i] * (i + 1)) &amp; M
+        if i &gt; 0 and a[i - 1] &gt; a[i]: ok = 0
+    print(ok, s)
+def bubble(a):
+    ch, lim = True, len(a)
+    while ch:
+        ch = False
+        for k in range(1, lim):
+            if a[k - 1] &gt; a[k]:
+                a[k - 1], a[k] = a[k], a[k - 1]; ch = True
+        lim -= 1
+def selection(a):
+    n = len(a)
+    for i in range(n):
+        m = i
+        for j in range(i + 1, n):
+            if a[j] &lt; a[m]: m = j
+        a[i], a[m] = a[m], a[i]
+def insertion(a):
+    for i in range(1, len(a)):
+        key, j = a[i], i
+        while j &gt; 0 and a[j - 1] &gt; key:
+            a[j] = a[j - 1]; j -= 1
+        a[j] = key
+def merge(a):
+    n = len(a); t = [0] * n; w = 1
+    while w &lt; n:
+        lo = 0
+        while lo &lt; n:
+            mid = min(lo + w, n); hi = min(mid + w, n); i, j = lo, mid
+            for k in range(lo, hi):
+                if i &lt; mid and (j &gt;= hi or not (a[j] &lt; a[i])):
+                    t[k] = a[i]; i += 1
+                else:
+                    t[k] = a[j]; j += 1
+            lo = hi
+        a[:] = t; w *= 2
+def quick(a, lo, hi):
+    if hi - lo &lt; 2: return
+    mid = lo + (hi - lo) // 2; last = hi - 1
+    a[mid], a[last] = a[last], a[mid]; piv = a[last]; st = lo
+    for k in range(lo, last):
+        if a[k] &lt; piv:
+            a[k], a[st] = a[st], a[k]; st += 1
+    a[st], a[last] = a[last], a[st]
+    quick(a, lo, st); quick(a, st + 1, hi)
+def sift(a, root, end):
+    while True:
+        c = 2 * root + 1
+        if c &gt;= end: return
+        b = root
+        if a[b] &lt; a[c]: b = c
+        if c + 1 &lt; end and a[b] &lt; a[c + 1]: b = c + 1
+        if b == root: return
+        a[root], a[b] = a[b], a[root]; root = b
+def heap(a):
+    n = len(a); s = n // 2
+    while s &gt; 0:
+        s -= 1; sift(a, s, n)
+    e = n
+    while e &gt; 1:
+        e -= 1; a[0], a[e] = a[e], a[0]; sift(a, 0, e)
+sys.setrecursionlimit(100000)
+alg, n = int(sys.argv[1]), int(sys.argv[2])
+a = fill(n)
+[None, bubble, selection, insertion, merge, lambda a: quick(a, 0, len(a)), heap][alg](a) if alg else None
+check(a)
+</pre></details>
+
+<h3>Run it yourself</h3>
+<p>Download <a href="assets/sorting/क्रमणम्.t1">क्रमणम्.t1</a>, <a href="assets/sorting/sorts.c">sorts.c</a>, <a href="assets/sorting/sorts.rs">sorts.rs</a>, <a href="assets/sorting/sorts.py">sorts.py</a> and <a href="assets/sorting/bench.py">bench.py</a> into one folder, install the <a href="downloads.html">v1.2.1 native package</a>, then:</p>
+<pre class="code-mono code-mono--dark">python3 bench.py          # builds all four, checks the checksums agree, writes bench-raw.json
+# or one program by hand: append an entry that calls चालनम् with the algorithm and the size
+sassembly-build --entry क्रमणम् मुख्यम् -o quick.elf quick.t1
+YANTRA_STEPS=10000000000000 ~/.cache/sassembly-native/&lt;…&gt;/image.native</pre>
+<p>The raw timings are in <a href="assets/sorting/bench-raw.json">bench-raw.json</a>.</p>
+</section>
+
+    <p style="padding-top: 18px; font-size: 15px; color: var(--ink-3);"><a href="perf.html">Performance page</a> · <a href="index.html">Back to the home page</a>.</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span class="foot__deva">संस्कृतयन्त्रम्</span>
+    <span class="foot__spacer" data-i18n="foot.b1">शिल्पं, व्याकरणं, सन्दर्भसाधनं च प्रकाशे प्रकटितानि।</span>
+    <a href="https://discord.gg/XvYvXR8HAh" rel="noopener" data-i18n="foot.discord">अध्ययनसङ्घः</a>
+    <a href="reference.html" data-i18n="foot.spec">नियमाः</a>
+    <a href="downloads.html" data-i18n="foot.mirrors">प्रतिबिम्बानि</a>
+    <a href="learn.html" data-i18n="foot.contrib">योगदानम्</a>
+  </div>
+</footer>
+
+</body>
+</html>
