@@ -81,6 +81,8 @@ validate_switches   # every switch, up front, in THIS shell: a bad value is exit
 
 say() { echo "t1-run: $*" >&2; }
 yantra() {
+    # a fallback reached from inside the yantra-run shim is a cycle whatever REQUIRE says (shim -> t1-run -> shim)
+    case ${T1_SHIM_DEPTH:-0} in ''|0) ;; *) say "REFUSED - fallback to yantra-run from inside the yantra-run shim would recurse (T1_SHIM_DEPTH=$T1_SHIM_DEPTH): $1"; exit 3 ;; esac
     # T1_RUN_REQUIRE_NATIVE=1: a caller that must prove a NATIVE run (tools/selfcheck, land) gets a
     # refusal, never a silent yantra-run whose halt line would look the same
     if switch T1_RUN_REQUIRE_NATIVE; then say "REFUSED — native required (T1_RUN_REQUIRE_NATIVE) but: $1"; exit 3; fi
@@ -821,7 +823,8 @@ release() {
     native_only || { cat "$work/out"; cat "$work/err" >&2; }
     exit $((128 + $1))
 }
-exec 4<&0
+# stdin may be closed (<&-): the dup then fails, fd 4 stays unopened and `<&4` below breaks; a closed stdin is handed on as /dev/null
+{ exec 4<&0; } 2>/dev/null || exec 4</dev/null
 if [ -n "${YANTRA_RECORD_EVENTS:-}" ]; then
     YANTRA_RECORD_EVENTS="$work/events.log" "$nat" "$@" <&4 > "$work/out" 2> "$work/err" &
 else

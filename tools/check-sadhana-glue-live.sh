@@ -49,8 +49,8 @@ command -v node >/dev/null || {
 wasm=target/native-wasm/sadhana_wasm.wasm
 [ -f "$wasm" ] || {
     _rc=0; sh tools/t1-interp/wasm/build-sadhana.sh "$wasm" >/dev/null 2>&1 || _rc=$?
-    [ "$_rc" -ne 77 ] || { echo "CANNOT RUN: native sadhana wasm cannot build (node, yantra-run or Stage 1 absent)"; exit 77; }
-    [ "$_rc" -eq 0 ] || { echo "  FAIL  build-sadhana.sh rc=$_rc"; exit 1; }
+    case $_rc in 77) echo "CANNOT RUN: native assembler wasm cannot build (node or Stage 1 absent)"; exit 77;; esac
+    [ "$_rc" -eq 0 ] || { echo "  FAIL  assembler wasm build rc=$_rc"; exit 1; }
 }
 
 # ———— THE REFERENCE ELFS, ASSEMBLED THE WAY THE PAGE'S ARE ————————————————

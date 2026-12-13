@@ -141,7 +141,7 @@ echo
 echo "C-009's screen: spec/virtio-gpu.sas under OpenSBI, QMP screendump..."
 asm_rc=0
 "$root/tools/sadhana-native.sh" --स्थान ०षोड्८०२००००० "$root/spec/virtio-gpu.sas" "$tmp/c009.elf" >/dev/null || asm_rc=$?
-[ "$asm_rc" -eq 77 ] && { echo "  SKIP  no native assembler image (exit 77)"; exit 77; }
+case "$asm_rc" in 77) echo "  SKIP  no native assembler image (exit 77)"; exit 77;; esac
 [ "$asm_rc" -eq 0 ] || exit "$asm_rc"
 rm -f "$tmp/c009.sock"
 qemu-system-riscv64 -machine virt -nographic -bios default -kernel "$tmp/c009.elf" \

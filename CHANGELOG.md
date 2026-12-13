@@ -2,6 +2,13 @@
 
 Earlier releases are described in their `ANNOUNCEMENT-*.md` files. This file starts at v1.1.0.
 
+## v1.2.2
+
+- **Compiler (`crates/sadhana-t1/src`):** the record region is 1 GiB; `YANTRA_RAM` has one default (2.5 GiB) in `tools/yantra-ram.env`, read by `tools/fixpoint.sh` and the native library. Five library modules are added: `drishya_parse`, `drishya_render`, `ghatana_chalaka`, `jalapatrakara` and `parivartana` (page parse, canonical render, event driver, page builder, update reducer).
+- **Translator (`tools/native-spike/t1/anuvada.t1`):** the clock `COUNTER` device (x86-64, aarch64), a TCP serve runtime, and a reader for the image's ELF note. The translator seed rows in `tools/translator-seed.sha256` are re-pinned for x86_64-linux, aarch64-linux and aarch64-macos.
+- **Tools:** `tools/fixpoint.sh` builds Stage 1 natively only; `tools/t1-build.sh --gate` runs the differential gate against the reference interpreter when one is present; `check-arena.sh`, `check-buddy.sh`, `check-freelist.sh` and `check-grammar.sh` carry negative controls.
+- **Known gaps:** no x86_64-macos translator seed row; the performance work planned for this release moved to a later release; the web build chain still exits 77; no Windows build.
+
 ## v1.2.1
 
 - **Python retired:** 0 .py files in the tree. `tools/native-spike/anuvada.py` and `softfp.py`, `scanout_dev.py`, `pack-corpus.py`, `t1-qemu-args.py`, `bare-type-census.py` and two probe/example generators are removed; the translator is `tools/anuvada` (native `.t1`), `tools/pack-corpus.sh` and `tools/t1-qemu-args.sh` replace the scripts. `tools/fixpoint.sh` and `tools/t1-native-lib.sh` need no python3.

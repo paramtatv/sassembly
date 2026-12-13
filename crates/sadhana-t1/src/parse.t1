@@ -168,6 +168,11 @@
 ॰ a test's — stores ० and is blamed for no line.
 सार्वजनिक चरः वाक्यारम्भस्थान ॱॱ न६४ भवति ० ।
 
+॰ W-348: सत्यम् while the routine being read declares a parameter or a `चरः` local named
+॰ `अन्यथा`; only then may one of its statements start with that word. `वृत्तिपठनम्` resets it
+॰ per routine; a module-level binding of the name does not set it.
+चरः अन्यथाघोषितम् ॱॱ बूल भवति असत्यम् ।
+
 ॰ HOW MANY TOP-LEVEL TOKENS THE PROGRAM READER MET WITHOUT AN ARM — `W-215`
 ॰ counted them (58 over the corpus, every one a संरचना/गणना's closing `।`);
 ॰ `W-240` refuses at the first and pins the count at ० over the corpus. `कार्यक्रमपठनम्`'s last arm steps over a
@@ -1324,6 +1329,24 @@
     ॰ where this statement begins — every push below hands it to the
     ॰ appender through `वाक्यारम्भस्थान`. `W-240`.
     चरः आरम्भस्थानम् ॱॱ न६४ भवति पठनस्थान ।
+    ॰ W-348 (oracle: retired Rust nirvahana.rs:5424, d108e247f^): a statement that STARTS with
+    ॰ `अन्यथा` in a routine that declares no parameter or local of that name is the keyword out
+    ॰ of place — a `यदि` body left open (`… अन्यथा आदि` with no `इति` before it), or an else
+    ॰ after a loop or after a closed `यदि … इति अन्यथा … इति`. It fell to the expression arm
+    ॰ below and was refused two tokens on as `। अपेक्षितम्`, or, when a MODULE-level binding of
+    ॰ that name existed, accepted and run. Refused here, at the keyword; a module-level binding
+    ॰ does not exempt it (the oracle's rule). `स्थानव्याकरणम्` (shrinkhala.t1) words the reason.
+    ॰ The keyword is consumed, so the rest of the routine still parses.
+    यदि अन्यथाघोषितम् समम् असत्यम् आदि
+        यदि मेलनम् आरभ्य उक्तम् अन्यथा इति समाप्तम् आदि
+            यदि दोषसूचकाङ्क समम् ० आदि
+                पठनस्थान भवति पठनस्थान वियोगः १ ।
+                चरः अवगणनदोष ॱॱ न६४ भवति दोषयोजनम् आरभ्य उक्तम् वाक्यारम्भे अन्यथा इति समाप्तम् ।
+                पठनस्थान भवति पठनस्थान योगः १ ।
+            इति
+            प्रत्यागमनम् ० ।
+        इति
+    इति
     ॰ समूहवाक्यम् ।
     यदि मेलनम् आरभ्य उक्तम् आदि इति समाप्तम् आदि
         प्रत्यागमनम् समूहपठनम् आरभ्य गभीरता योगः १ समाप्तम् ।
@@ -1358,6 +1381,11 @@
     ॰ चरवाक्यम् ॱ चरः नाम ॱॱ प्रकारः भवति अभिव्यञ्जकम् ।
     यदि मेलनम् आरभ्य उक्तम् चरः इति समाप्तम् आदि
         चरः नामस्थान ॱॱ न६४ भवति पठनस्थान ।
+        ॰ W-348: a local named `अन्यथा` lets the statements after it start with it.
+        यदि मेलनम् आरभ्य उक्तम् अन्यथा इति समाप्तम् आदि
+            अन्यथाघोषितम् भवति सत्यम् ।
+            पठनस्थान भवति पठनस्थान वियोगः १ ।
+        इति
         चरः नाम ॱॱ सम्भाव्य पदविभागॱचिह्नक भवति अग्रिमम् आरभ्य ० समाप्तम् ।
         चरः अवगणना ॱॱ बूल भवति मेलनम् आरभ्य उक्तम् ॱॱ इति समाप्तम् ।
         चरः प्रकारसूचक ॱॱ न६४ भवति प्रकारपठनम् आरभ्य गभीरता योगः १ समाप्तम् ।
@@ -1486,6 +1514,8 @@
     ॰ increments (:56-57), so capturing it afterwards named the token AFTER the
     ॰ name — measured as `नामसूचकाङ्क=3` for `वृत्तिः क ददाति`, which is `ददाति`.
     चरः नामस्थान ॱॱ न६४ भवति पठनस्थान ।
+    ॰ W-348: a new routine, so no `अन्यथा` of its own is declared yet.
+    अन्यथाघोषितम् भवति असत्यम् ।
     चरः नाम ॱॱ सम्भाव्य पदविभागॱचिह्नक भवति अग्रिमम् आरभ्य ० समाप्तम् ।
 
     ॰ ० ० means NO PARAMETERS, and slot ० is the reserved one, so ० can carry
@@ -1538,6 +1568,11 @@
                     ॰ THE NAME'S INDEX IS TAKEN BEFORE `अग्रिमम्` MOVES IT — the
                     ॰ same rule as the routine's own name above.
                     चरः प्राचलनामस्थान ॱॱ अ६४ भवति पठनस्थान ।
+                    ॰ W-348: a parameter named `अन्यथा` lets this routine's statements start with it.
+                    यदि मेलनम् आरभ्य उक्तम् अन्यथा इति समाप्तम् आदि
+                        अन्यथाघोषितम् भवति सत्यम् ।
+                        पठनस्थान भवति पठनस्थान वियोगः १ ।
+                    इति
                     चरः प्राचलनाम ॱॱ सम्भाव्य पदविभागॱचिह्नक भवति अग्रिमम् आरभ्य ० समाप्तम् ।
                     चरः अवगणना ॱॱ बूल भवति मेलनम् आरभ्य उक्तम् ॱॱ इति समाप्तम् ।
                     चरः प्राचलप्रकार ॱॱ अ६४ भवति प्रकारपठनम् आरभ्य ० समाप्तम् ।

@@ -400,13 +400,20 @@ if (!t1Name) {
   }
   // `includes` AND the cover, because they fail differently: a figure lifted from a
   // small segment of a multi-segment image is a real span and still too little to load.
+  // The figure is the image's EXTENT: the end of the furthest PT_LOAD, measured from the
+  // lowest one. While the image was one segment that was that segment's span; since the
+  // text (R+X) and data+bss (R+W) segments are separate it is no single span — text
+  // 920140 + gap + data 1074499840 ends at 1075421440 — and the native loader proves that
+  // extent EXACT (check-t1-image-wasm-budget.sh: loads at it, refused one octet below).
+  // Equality to the extent is the measurement; "one of the spans" was the one-segment
+  // shape of it and refused the true figure (G3416).
   const base = Math.min(...loads.map((s) => s.vaddr));
-  const answerable = (ram) => loads.some((s) => s.span === ram)
-    && loads.every((s) => (s.vaddr - base) + s.span <= ram);
+  const extent = Math.max(...loads.map((s) => (s.vaddr - base) + s.span));
+  const answerable = (ram) => ram === extent;
   say(answerable(t.ram),
-    'and `ram` is one of the embedded ELF\'s own PT_LOAD spans and covers them all — '
+    'and `ram` is the embedded ELF\'s own PT_LOAD extent (lowest vaddr to the end of the furthest span) — '
       + 'the figure was MEASURED off this image, not typed beside it',
-    `${t.ram} vs spans ${JSON.stringify(loads.map((s) => s.span))}`);
+    `${t.ram} vs extent ${extent} of spans ${JSON.stringify(loads.map((s) => [s.vaddr - base, s.span]))}`);
   // ॥ THE CASE THAT MUST STILL BE REFUSED ॥ The arm above is worth nothing unless it
   // DISCRIMINATES, and a predicate that accepted anything would be green on this image
   // too. So the same derivation is asked of the figures a prose build would carry: the

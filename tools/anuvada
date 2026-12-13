@@ -3,7 +3,7 @@
 # targets: x86_64-linux aarch64-linux aarch64-macos x86_64-macos wasm32 wasm32-attest
 # Translates the riscv64 ELF IN into a native image OUT with the .t1 translator (native image, no python).
 # env: ANUVADA_FORKJOIN=1 (Linux targets); SASSEMBLY_NATIVE_CACHE. Unsupported natively (exit 3, nothing written): ANUVADA_NET/SC/VD, --verdict on macOS.
-# exit: 0 ok, 2 usage, 3 not native-able, 1 translator refused.
+# exit: 0 ok, 2 usage, 3 not native-able, 4 REKEY NEEDED (compiler key moved, no record in tools/compiler-image.sha256), 1 translator refused.
 set -u
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
 ROOT=$(dirname "$HERE")
@@ -48,11 +48,16 @@ SAS=${SAS:-$ROOT}; BIN=${SAS_BIN:-$SAS/target/release}
 # cold cache (fresh host or a re-key): make this key's Stage 1 natively from the trusted seed first, as t1-build.sh stage1() does
 nat=$(SAS=$SAS ROOT=$ROOT BIN=$BIN bash -c '. "$ROOT/tools/t1-native-lib.sh"; native_translator 2>/dev/null && exit 0
     stage1_have > /dev/null || { s1=$(stage1_native_path) && stage1_native "$s1"; } || exit 1; native_translator') ||
-    { echo "anuvada: no native translator (no trusted Stage 1 seed for this compiler key)" >&2; exit 3; }
+    { # a moved compiler key with no record for it is the usual cause; say so (rc 4), not the generic text
+      rk=$(SAS=$SAS ROOT=$ROOT BIN=$BIN bash -c '. "$ROOT/tools/t1-native-lib.sh"; k=$(compiler_key) && [ -n "$k" ] || exit 0
+          rec=none; [ -r "$SAS/tools/compiler-image.sha256" ] && { read -r _i rec < "$SAS/tools/compiler-image.sha256"; rec=${rec:-none}; }
+          [ "$rec" = "$k" ] || echo "REKEY NEEDED key $k record $rec"' 2>/dev/null)
+      [ -z "$rk" ] || { echo "anuvada: $rk (tools/compiler-image.sha256 records no image for this compiler key; re-key it)" >&2; exit 4; }
+      echo "anuvada: no native translator (no trusted Stage 1 seed for this compiler key)" >&2; exit 3; }
 tmp=$(mktemp "${TMPDIR:-/tmp}/anuvada.XXXXXX") || { echo "anuvada: cannot make temp" >&2; exit 77; }
 log=$tmp.log
 env -u YANTRA_INPUT_ENTRY YANTRA_INPUT="$in" YANTRA_INPUT_NAME="$name" YANTRA_INPUT_TRACE="$code" \
-    YANTRA_RAM=1073741824 YANTRA_STEPS=10000000000000 "$nat" > "$tmp" 2> "$log"
+    YANTRA_RAM=2684354560 YANTRA_STEPS=10000000000000 "$nat" > "$tmp" 2> "$log"
 if grep -aq "status: Some(0)" "$log" && [ -s "$tmp" ]; then
     chmod 755 "$tmp" && mv -f -- "$tmp" "$out" && rm -f -- "$log"; exit $?   # mode 0755 (as the retired oracle)
 fi

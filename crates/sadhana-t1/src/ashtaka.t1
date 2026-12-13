@@ -281,6 +281,71 @@
     प्रत्यागमनम् २६८४४३७६८ ।
 इति
 
+॰ ॥ THE FILE OPERATION WINDOWS (V125 row 6, HOLE-V125-FILES) ॥ a6-decides names.
+॰ Eight intrinsics over the row-82 native stores, each modelled on `प्रक्षेपणम्`: the
+॰ arguments are RUNS, the lowering forwards each run's pointer, and the LAST store
+॰ (the operation's own word) does the work and carries the STATUS run the host
+॰ writes the status word into. Each body answers its own device address when no
+॰ lowering replaced the call. Shapes: append/list/stat = PATH + BUFFER; rename =
+॰ PATH + the new PATH in BUFFER; delete/mkdir = PATH only; read-at/write-at = PATH +
+॰ BUFFER + PARAM (the offset).
+सार्वजनिक वृत्तिः अनुबन्धः आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३६८८ ।
+इति
+
+सार्वजनिक वृत्तिः निरासः आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३६९६ ।
+इति
+
+सार्वजनिक वृत्तिः नामान्तरम् आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ नवमार्गः ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७०४ ।
+इति
+
+सार्वजनिक वृत्तिः सूची आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७१२ ।
+इति
+
+सार्वजनिक वृत्तिः लक्षणम् आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७२० ।
+इति
+
+सार्वजनिक वृत्तिः निर्माणम् आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७२८ ।
+इति
+
+सार्वजनिक वृत्तिः पठनस्थानम् आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ प्राचलः ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७३६ ।
+इति
+
+सार्वजनिक वृत्तिः लेखनस्थानम् आदाय मार्गः ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ प्राचलः ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७४४ ।
+इति
+
+॰ ॥ V125 HOLE-V125-TCP (ADR-0082): THE OUTBOUND TCP WINDOW ॥ working labels, D9 owner rules the names.
+॰ `जालम्`: FIVE stores — OP (०x१००० २०b८), ARG0 (c०), ARG1 (c८), ARG2 (d०), then the trigger (b०) whose
+॰ value is the pointer of the three-word STATUS run (status, count, handle). `जालपात्रम्`: the same with a
+॰ BUFFER run first (०x१००० २००८) for send/recv. The bodies answer the trigger address (०x१००० २०b०)
+॰ when no lowering replaced the call.
+सार्वजनिक वृत्तिः जालम् आदाय क्रिया ॱॱ न६४ ऽ प्रथमः ॱॱ न६४ ऽ द्वितीयः ॱॱ न६४ ऽ तृतीयः ॱॱ न६४ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३८२४ ।
+इति
+
+सार्वजनिक वृत्तिः जालपात्रम् आदाय क्रिया ॱॱ न६४ ऽ प्रथमः ॱॱ न६४ ऽ द्वितीयः ॱॱ न६४ ऽ तृतीयः ॱॱ न६४ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३८२४ ।
+इति
+
+॰ ॥ V125 row 7: STDIN READ AND ENV GET (row-82 ABI, +0x68 / +0x70) ॥ Arguments are RUNS; the lowering forwards
+॰ each run's pointer. `मानकनिवेशः`: BUFFER (0x1000_2008), then the STATUS run to 0x1000_2068 (blocking read,
+॰ status 0 = EOF). `परिवेशमूल्यम्`: PATH = name (0x1000_2000), BUFFER, then the STATUS run to 0x1000_2070
+॰ (needs YANTRA_GRANT_ENV=1, else f8). The bodies answer their own device address when no lowering replaced the call.
+सार्वजनिक वृत्तिः मानकनिवेशः आदाय पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७५२ ।
+इति
+
+सार्वजनिक वृत्तिः परिवेशमूल्यम् आदाय नाम ॱॱ अङ्कः अन्तः अ८ ऽ पात्रम् ॱॱ अङ्कः अन्तः अ८ ऽ स्थितिः ॱॱ अङ्कः अन्तः न६४ ददाति न६४ आदि
+    प्रत्यागमनम् २६८४४३७६० ।
+इति
+
 ॰ ॥ THE DEVICE REGISTER WINDOW (`W-350`) ॥ THE THIRD CHANNEL OUT OF A PROGRAM,
 ॰ and the first one that READS. `मुद्रणम्` and `पत्रलेखनम्` above both only
 ॰ write; `yantra::load` has no device arm at all, so a Sassembly program could

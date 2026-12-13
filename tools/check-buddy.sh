@@ -111,6 +111,25 @@ for addr in ०षोड्८०२००००० ०षोड्८०४०�
     prev_base=$base
 done
 
+# Negative controls: the oracle must REFUSE each mutation of the last good run —
+# a wrong buddy, an additive buddy-of-buddy, a wrong base — or it is satisfied by anything.
+if [ "$fail" -eq 0 ]; then
+    b0=$((0x$(sed -n 1p "$tmp/lines")))
+    for m in "2 $(printf %016x $((b0 ^ (1 << 13))))" "3 $(printf %016x $((b0 + (1 << 12))))" \
+             "16 $(printf %016x $((b0 ^ (1 << 18))))" "17 $(printf %016x $((b0 ^ 1)))" \
+             "9 0000000000000000"; do
+        set -- $m
+        awk -v n="$1" -v v="$2" 'NR==n{print v;next}{print}' "$tmp/lines" > "$tmp/lines.m"
+        if buddy_oracle "$(sed -n 1p "$tmp/lines")" "$tmp/lines.m" >/dev/null 2>&1; then
+            echo "  FAIL  negative control SILENT: oracle accepted line $1 = $2"; fail=1
+        fi
+    done
+    # a wrong base handed to the oracle must also be refused
+    if buddy_oracle "$(printf %016x $((b0 + (1 << 20))))" "$tmp/lines" >/dev/null 2>&1; then
+        echo "  FAIL  negative control SILENT: oracle accepted a wrong base"; fail=1
+    fi
+fi
+
 [ "$fail" -eq 0 ] || { echo; echo "the buddy equation is wrong."; exit 1; }
 echo
 echo "ok  buddy(addr,k) = addr XOR (1<<k) for orders 12..19, against an"

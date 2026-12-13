@@ -23,7 +23,7 @@
 # Columns: family, devanagari, gloss, ext, covers, encoding, source
 family	devanagari	gloss	ext	covers	encoding	source
 # ---- RV64I: integer arithmetic -------------------------------------------
-add	योगः	add	I	add,addi,addw,addiw,c.add,c.addi,c.addiw,c.addi4spn,c.addi16sp,c.addw,c.li,c.mv,c.nop		lexicon
+add	योगः	add	I	add,addi,addw,addiw,c.add,c.addi,c.addiw,c.addi4spn,c.addi16sp,c.addw,c.li,c.mv,c.nop,vadd.vv		lexicon
 sub	वियोगः	subtract	I	sub,subw,c.sub,c.subw		lexicon
 lui	उपरिभारः	load upper immediate	I	lui,c.lui		coined
 auipc	स्थानसापेक्षयोगः	add upper immediate to pc	I	auipc		coined
@@ -57,7 +57,7 @@ fence	स्मृतिबन्धः	memory barrier	I	fence		lexicon
 ecall	आज्ञापनम्	environment call	I	ecall		lexicon
 ebreak	अन्वेषणविरामः	breakpoint	I	ebreak,c.ebreak		coined
 # ---- M: multiply and divide ----------------------------------------------
-mul	गुणनम्	multiplication, low bits	M	mul,mulw		coined
+mul	गुणनम्	multiplication, low bits	M	mul,mulw,vmul.vx		coined
 mulh	उपरिगुणनम्	multiplication, high bits, both signed	M	mulh		coined
 mulhsu	मिश्रोपरिगुणनम्	multiplication, high bits, signed by unsigned	M	mulhsu		coined
 mulhu	अचिह्नोपरिगुणनम्	multiplication, high bits, both unsigned	M	mulhu		coined
@@ -129,3 +129,4 @@ sret	विघ्नप्रत्यागमः	return from interrupt	S	sret	
 # one new word, confirmed by the owner the same day (V-008 design doc). Its
 # vtype operand is a plain numeral: e64, m8, ta, ma is 219.
 vsetvli	व्यूहदैर्घ्यम्	set vector length and type	V	vsetvli		coined
+vmacc	गुणयोगः	vector integer multiply-accumulate	V	vmacc.vx		coined

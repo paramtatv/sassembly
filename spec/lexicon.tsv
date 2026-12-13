@@ -115,7 +115,7 @@ devanagari	slp1	iast	english	category	source	status	notes
 कालखण्डः	kAlaKaRqaH	kālakhaṇḍaḥ	time slice	kernel	doc11	proposed	
 कालमुद्रा	kAlamudrA	kālamudrā	timestamp	media	doc10	proposed	
 कालातीतम्	kAlAtItam	kālātītam	timed out	error	derived	proposed	
-कुञ्जिका	kuYjikA	kuñjikā	key, button	terminal	doc04	proposed	
+कुञ्जिका	kuYjikA	kuñjikā	key, button	terminal	doc04	ratified	
 कुञ्जी	kuYjI	kuñjī	key	security	doc13,16	proposed	
 केवलपठनम्	kevalapaWanam	kevalapaṭhanam	read-only	directive	attested	proposed	
 कोश	koSa	kośa	storage	concept	attested	ratified	
@@ -157,8 +157,8 @@ devanagari	slp1	iast	english	category	source	status	notes
 जागरणम्	jAgaraRam	jāgaraṇam	wake	kernel	doc11	ratified	
 जाल	jAla	jāla	network	concept	attested	ratified	
 जालतन्त्रम्	jAlatantram	jālatantram	network stack, the concept	network	doc06	proposed	
-जालम्	jAlam	jālam	Jala, the SANSOS network stack	name	doc17	proposed	
-ततः	tataH	tataḥ	then, match arm	keyword	attested	proposed	
+जालम्	jAlam	jālam	Jala, the SANSOS network stack	name	doc17	ratified	
+ततः	tataH	tataḥ	then, match arm	keyword	attested	ratified	
 तन्तु	tantu	tantu	thread	concept	attested	proposed	
 तन्तुसूचकः	tantusUcakaH	tantusūcakaḥ	thread pointer	register	derived	proposed	
 तन्त्रम्	tantram	tantram	system directory	storage	doc08	proposed	
@@ -201,7 +201,7 @@ devanagari	slp1	iast	english	category	source	status	notes
 निधानम्	niDAnam	nidhānam	store	mnemonic	dhatu	ratified	
 निधिः	niDiH	nidhiḥ	Nidhi, the SANSOS filesystem	name	doc17	proposed	
 नियन्ता	niyantA	niyantā	shell	name	doc17	proposed	
-नियन्त्रणम्	niyantraRam	niyantraṇam	playback control	media	doc10	proposed	
+नियन्त्रणम्	niyantraRam	niyantraṇam	playback control	media	doc10	ratified	
 निर्गमः	nirgamaH	nirgamaḥ	port out	mnemonic	dhatu	ratified	
 आगमः	AgamaH	āgamaḥ	device input domain	mnemonic	derived	proposed	आ+√गम् (coming in); the fence domain RISC-V spells `i` (B-045)
 पङ्क्तिप्रधानम्	paNktipraDAnam	paṅktipradhānam	row-major (layout)	concept	owner-2026-10-06	ratified	V-009 (ii): the layout constant `व्यूहॱपङ्क्तिप्रधानम्`, read as text in a matrix call's last argument (docs/v009-matrix-design.md, names table).
@@ -260,7 +260,7 @@ devanagari	slp1	iast	english	category	source	status	notes
 पृष्ठकः	pfzWakaH	pṛṣṭhakaḥ	pager	kernel	doc11	proposed	
 पृष्ठदोषः	pfzWadozaH	pṛṣṭhadoṣaḥ	page fault	kernel	doc11	proposed	
 पृष्ठम्	pfzWam	pṛṣṭham	surface	graphics	doc05	ratified	
-प्रकारः	prakAraH	prakāraḥ	type	keyword	attested	proposed	
+प्रकारः	prakAraH	prakāraḥ	type	keyword	attested	ratified	
 प्रकारभेदः	prakAraBedaH	prakārabhedaḥ	type mismatch	error	derived	proposed	
 प्रक्रिया	prakriyA	prakriyā	process	concept	attested	proposed	
 प्रतिध्वनिः	pratiDvaniH	pratidhvaniḥ	echo	terminal	doc04	ratified	
@@ -328,7 +328,7 @@ devanagari	slp1	iast	english	category	source	status	notes
 लक्ष्यम्	lakzyam	lakṣyam	target	security	doc13,16	ratified	
 लङ्घनम्	laNGanam	laṅghanam	jump	mnemonic	dhatu	ratified	
 लिपिखण्डः	lipiKaRqaH	lipikhaṇḍaḥ	script run	graphics	doc05	proposed	
-लेखनी	leKanI	lekhanī	lexer	terminal	doc04	proposed	
+लेखनी	leKanI	lekhanī	lexer	terminal	doc04	ratified	
 लेखय	leKaya	lekhaya	write	terminal	doc04	proposed	
 वर्ग	varga	varga	square, class	concept	attested	proposed	
 प्लववर्गमूलम्	plavavargamUlam	plavavargamūlam	square root	mnemonic	dhatu	ratified	
@@ -631,3 +631,4 @@ devanagari	slp1	iast	english	category	source	status	notes
 असमर्थितविस्तारः	asamarTitavistAraH	asamarthitavistāraḥ	unsupported extension (refusal 0x3c6)	error	owner-2026-10-08	proposed	Owner 2026-10-08 "refusals: primaries". Refusal 0x3c6 in FAIL form 0x3c63333 (TLS unsupported_extension: an extension in a reply that the ClientHello did not carry, or of an unknown type (RFC 8446 §4.2)). ADR-to-be (TLS 1.3); spec/net/suraksha-sandesha.t1. Draft, owner to rule.
 दुष्टप्रमाणपत्रम्	duzwapramARapatram	duṣṭapramāṇapatram	bad certificate (refusal 0x3c7)	error	owner-2026-10-08	proposed	Owner 2026-10-08 "refusals: primaries". Refusal 0x3c7 in FAIL form 0x3c73333 (TLS bad_certificate: the server's certificate chain refused; wraps the X.509 refusal (0x3f0-0x3f9, kept in the client state), and a Certificate of more than 8 entries). ADR-to-be (TLS 1.3); spec/net/suraksha-sandesha.t1, spec/net/suraksha-grahaka.t1. Draft, owner to rule.
 प्राप्तचेतावनी	prAptacetAvanI	prāptacetāvanī	alert received (refusal 0x3c8)	error	owner-2026-10-08	proposed	Owner 2026-10-08 "refusals: primaries". Refusal 0x3c8 in FAIL form 0x3c83333 (an alert received from the TLS peer ended the connection; its level and description are kept in the client state). ADR-to-be (TLS 1.3); spec/net/suraksha-grahaka.t1. Draft, owner to rule.
+गुणयोगः	guRayogaH	guṇayogaḥ	vector integer multiply-accumulate (vmacc.vx)	mnemonic	PENDING-OWNER-RULING	ratified	V122 6a: T0 mnemonic of vmacc.vx; coined from गुणनम् and योगः; owner to rule the name.

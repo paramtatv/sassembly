@@ -1,0 +1,108 @@
+मण्डलम् परिवर्तन ॥ ॰ parivartana — T2 update function परिवर्तनम् (state x event -> state), V124 row 16 (CANDIDATE names, ADR-0073 D2)
+
+॰ Pure table-driven update: state = slots, event = (id, payload), program = rules (event slot op operand).
+॰ ops: 1 set operand, 2 add operand, 3 sub operand, 4 set payload, 5 add payload.
+॰ An event id with no rule is REFUSED: state unchanged, the unknown count (slot ९) counts it, परिवर्तनम् answers ०.
+॰ Oracle: spec/native-tests/web/NN.{events,expected} update bodies (set/add/sub const, payload copy, multi-field).
+॰
+॰ CALLER-OWNED STORAGE (V124-16 r2 RCA: status 853 'outside an arena'): a module-level `अङ्कः अन्तः T` global is a
+॰ zero-capacity run, so the first indexed store faulted. A fixed `अङ्कः N अन्तः T` exists only as a local, so the
+॰ caller declares both runs and passes them in.
+॰   सा (state)  >= 10 words: slots ०..७, slot ८ = rule count, slot ९ = unknown-event count (refused events).
+॰   नि (rules)  >= 4 words per rule: event slot op operand.
+
+॰ append rule (event slot op operand); answers its index. Refused (table unchanged) when सा holds fewer than 10 words or
+॰ नि has no room for the rule: then it answers नि ॱ दैर्घ्य, never a valid index (W-359: a callee cannot grow its caller's run).
+सार्वजनिक वृत्तिः परिवर्तननियमस्थापनम् आदाय नि ॱॱ अङ्कः अन्तः न६४ ऽ सा ॱॱ अङ्कः अन्तः न६४ ऽ घ ॱॱ न६४ ऽ क्षे ॱॱ न६४ ऽ प्र ॱॱ न६४ ऽ मू ॱॱ न६४ ददाति न६४ आदि
+    यदि सा ॱ दैर्घ्य न्यूनम् १० आदि
+        प्रत्यागमनम् नि ॱ दैर्घ्य ।
+    इति
+    चरः आ ॱॱ न६४ भवति सा अङ्कः ८ अन्तः ।
+    चरः अव ॱॱ न६४ भवति आ गुणनम् ४ ।
+    यदि नि ॱ दैर्घ्य न्यूनम् आरभ्य अव योगः ४ समाप्तम् आदि
+        प्रत्यागमनम् नि ॱ दैर्घ्य ।
+    इति
+    नि अङ्कः अव अन्तः भवति घ ।
+    चरः अव१ ॱॱ न६४ भवति अव योगः १ ।
+    नि अङ्कः अव१ अन्तः भवति क्षे ।
+    चरः अव२ ॱॱ न६४ भवति अव योगः २ ।
+    नि अङ्कः अव२ अन्तः भवति प्र ।
+    चरः अव३ ॱॱ न६४ भवति अव योगः ३ ।
+    नि अङ्कः अव३ अन्तः भवति मू ।
+    चरः नवा ॱॱ न६४ भवति आ योगः १ ।
+    सा अङ्कः ८ अन्तः भवति नवा ।
+    प्रत्यागमनम् आ ।
+इति
+
+सार्वजनिक वृत्तिः परिवर्तनस्थितिपठनम् आदाय सा ॱॱ अङ्कः अन्तः न६४ ऽ क्षे ॱॱ न६४ ददाति न६४ आदि
+    चरः मू ॱॱ न६४ भवति सा अङ्कः क्षे अन्तः ।
+    प्रत्यागमनम् मू ।
+इति
+
+॰ set slot क्षे to मू; answers ०, or १ (refused, state unchanged) when क्षे lies outside सा
+सार्वजनिक वृत्तिः परिवर्तनस्थितिस्थापनम् आदाय सा ॱॱ अङ्कः अन्तः न६४ ऽ क्षे ॱॱ न६४ ऽ मू ॱॱ न६४ ददाति न६४ आदि
+    यदि सा ॱ दैर्घ्य न्यूनम् आरभ्य क्षे योगः १ समाप्तम् आदि
+        प्रत्यागमनम् १ ।
+    इति
+    सा अङ्कः क्षे अन्तः भवति मू ।
+    प्रत्यागमनम् ० ।
+इति
+
+॰ apply one rule's op to its slot with the event payload; answers ०, or १ (refused, state unchanged) when the slot lies outside सा
+वृत्तिः परिवर्तननियमप्रयोगः आदाय सा ॱॱ अङ्कः अन्तः न६४ ऽ क्षे ॱॱ न६४ ऽ प्र ॱॱ न६४ ऽ मू ॱॱ न६४ ऽ भार ॱॱ न६४ ददाति न६४ आदि
+    यदि सा ॱ दैर्घ्य न्यूनम् आरभ्य क्षे योगः १ समाप्तम् आदि
+        प्रत्यागमनम् १ ।
+    इति
+    चरः वर्तमानम् ॱॱ न६४ भवति सा अङ्कः क्षे अन्तः ।
+    यदि प्र समम् १ आदि
+        सा अङ्कः क्षे अन्तः भवति मू ।
+    इति
+    यदि प्र समम् २ आदि
+        चरः नवम्१ ॱॱ न६४ भवति वर्तमानम् योगः मू ।
+        सा अङ्कः क्षे अन्तः भवति नवम्१ ।
+    इति
+    यदि प्र समम् ३ आदि
+        चरः नवम्२ ॱॱ न६४ भवति वर्तमानम् वियोगः मू ।
+        सा अङ्कः क्षे अन्तः भवति नवम्२ ।
+    इति
+    यदि प्र समम् ४ आदि
+        सा अङ्कः क्षे अन्तः भवति भार ।
+    इति
+    यदि प्र समम् ५ आदि
+        चरः नवम्३ ॱॱ न६४ भवति वर्तमानम् योगः भार ।
+        सा अङ्कः क्षे अन्तः भवति नवम्३ ।
+    इति
+    प्रत्यागमनम् ० ।
+इति
+
+॰ the update: every rule for the event id runs in table order; answers the rule count applied (० = refused;
+॰ also ० with the state unchanged when सा holds fewer than 10 words)
+सार्वजनिक वृत्तिः परिवर्तनम् आदाय नि ॱॱ अङ्कः अन्तः न६४ ऽ सा ॱॱ अङ्कः अन्तः न६४ ऽ घटना ॱॱ न६४ ऽ भार ॱॱ न६४ ददाति न६४ आदि
+    यदि सा ॱ दैर्घ्य न्यूनम् १० आदि
+        प्रत्यागमनम् ० ।
+    इति
+    चरः क्रमः ॱॱ न६४ भवति ० ।
+    चरः प्रयुक्तम् ॱॱ न६४ भवति ० ।
+    चरः सङ्ख्या ॱॱ न६४ भवति सा अङ्कः ८ अन्तः ।
+    यावत् क्रमः न्यूनम् सङ्ख्या आदि
+        चरः अव ॱॱ न६४ भवति क्रमः गुणनम् ४ ।
+        चरः घ ॱॱ न६४ भवति नि अङ्कः अव अन्तः ।
+        यदि घ समम् घटना आदि
+            चरः अव१ ॱॱ न६४ भवति अव योगः १ ।
+            चरः अव२ ॱॱ न६४ भवति अव योगः २ ।
+            चरः अव३ ॱॱ न६४ भवति अव योगः ३ ।
+            चरः क्षे ॱॱ न६४ भवति नि अङ्कः अव१ अन्तः ।
+            चरः प्र ॱॱ न६४ भवति नि अङ्कः अव२ अन्तः ।
+            चरः मू ॱॱ न६४ भवति नि अङ्कः अव३ अन्तः ।
+            चरः द ॱॱ न६४ भवति परिवर्तननियमप्रयोगः आरभ्य सा ऽ क्षे ऽ प्र ऽ मू ऽ भार समाप्तम् ।
+            प्रयुक्तम् भवति प्रयुक्तम् योगः १ ।
+        इति
+        क्रमः भवति क्रमः योगः १ ।
+    इति
+    यदि प्रयुक्तम् समम् ० आदि
+        चरः अज्ञातम् ॱॱ न६४ भवति सा अङ्कः ९ अन्तः ।
+        चरः अज्ञातम्१ ॱॱ न६४ भवति अज्ञातम् योगः १ ।
+        सा अङ्कः ९ अन्तः भवति अज्ञातम्१ ।
+    इति
+    प्रत्यागमनम् प्रयुक्तम् ।
+इति

@@ -30,7 +30,7 @@ u() { # u BYTES OFFSET -> unsigned decimal, little-endian; empty on short read
 phoff=$(u 8 32) || die "short ELF"
 phentsize=$(u 2 54) || die "short ELF"
 phnum=$(u 2 56) || die "short ELF"
-loads=
+loads=; notes=
 i=0
 while [ "$i" -lt "$phnum" ]; do
   p=$((phoff + i * phentsize))
@@ -38,9 +38,35 @@ while [ "$i" -lt "$phnum" ]; do
   if [ "$(u 4 "$p")" = 1 ]; then
     loads="$loads $(u 8 $((p + 8))),$(u 8 $((p + 16))),$(u 8 $((p + 32))),$(u 8 $((p + 40))),$(u 4 $((p + 4)))"   # off,vaddr,filesz,memsz,flags
   fi
+  if [ "$(u 4 "$p")" = 4 ]; then notes="$notes $(u 8 $((p + 8))),$(u 8 $((p + 32)))"; fi   # PT_NOTE off,filesz
   i=$((i + 1))
 done
 [ -n "$loads" ] || die "no PT_LOAD"
+# ADR-0067: the "SANSOS" type-1 note names the slots as (tag, slot VA) pairs; when present it is authoritative (no scan)
+notemap=; havenote=0
+for nt in $notes; do
+  IFS=, read -r noff nfs <<EOT
+$nt
+EOT
+  [ "$((noff + nfs))" -le "$size" ] || die "corrupt SANSOS note; refused"
+  q=0
+  while [ "$((q + 12))" -le "$nfs" ]; do
+    nsz=$(u 4 $((noff + q))); dsz=$(u 4 $((noff + q + 4))); ty=$(u 4 $((noff + q + 8)))
+    np=$(((nsz + 3) / 4 * 4)); dp=$(((dsz + 3) / 4 * 4))
+    [ "$((q + 12 + np + dp))" -le "$nfs" ] || die "corrupt SANSOS note; refused"
+    if [ "$nsz" = 7 ] && [ "$ty" = 1 ] && [ "$(od -An -v -tx1 -j $((noff + q + 12)) -N 7 "$src" | tr -d ' \n')" = 53414e534f5300 ]; then
+      [ "$havenote" = 0 ] && [ "$((dsz % 16))" = 0 ] || die "corrupt SANSOS note; refused"
+      havenote=1; d=0
+      while [ "$d" -lt "$dsz" ]; do
+        e=$((noff + q + 12 + np + d))
+        t=$(u 8 "$e"); v=$(u 8 $((e + 8)))
+        case " $notemap " in *" $t,"*) die "corrupt SANSOS note; refused" ;; esac
+        notemap="$notemap $t,$v"; d=$((d + 16))
+      done
+    fi
+    q=$((q + 12 + np + dp))
+  done
+done
 base=; end=
 for l in $loads; do
   IFS=, read -r off vaddr fs ms fl <<EOT
@@ -53,6 +79,19 @@ span=$((end - base))
 
 # find TAGHEX LABEL -> file offset of the single occurrence (counted over all PT_LOAD file ranges)
 find() {
+  if [ "$havenote" = 1 ]; then
+    tdec=$3; slot=
+    for m in $notemap; do case $m in "$tdec,"*) slot=${m#*,} ;; esac; done
+    [ -n "$slot" ] || die "the $2 tag is not named by the note; refused"
+    for l in $loads; do
+      IFS=, read -r off vaddr fs ms fl <<EOT
+$l
+EOT
+      [ "$((fl & 2))" -ne 0 ] && [ "$slot" -ge "$vaddr" ] && [ "$((slot + 8))" -le "$((vaddr + fs))" ] || continue
+      printf '%s' $((off + slot - vaddr - 8)); return 0
+    done
+    die "the $2 note slot is not in a writable segment; refused"
+  fi
   res=$(for l in $loads; do
     IFS=, read -r off vaddr fs ms fl <<EOT
 $l
@@ -75,8 +114,8 @@ EOT
   [ "$n" -eq 1 ] || die "the $2 tag appears $n times; refused"
   printf '%s' "$res"
 }
-argv_at=$(find 5341534152475600 SASARGV) || exit 1
-argc_at=$(find 5341534152474300 SASARGC) || exit 1
+argv_at=$(find 5341534152475600 SASARGV 24285266605982035) || exit 1
+argc_at=$(find 5341534152474300 SASARGC 18937242048479571) || exit 1
 [ "$((argv_at + 16))" -le "$size" ] && [ "$((argc_at + 16))" -le "$size" ] || die "tag word beyond the file"
 
 # the run: the arguments joined by zero octets

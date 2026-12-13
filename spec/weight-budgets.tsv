@@ -33,3 +33,5 @@ frag_object_export_entry_bytes	56	B	18	L28-FRAG F1	active
 frag_object_import_entry_bytes	32	B	18	L28-FRAG F1	active
 frag_object_hole_entry_bytes	48	B	18	L28-FRAG F1	active
 frag_object_codec_code_bytes	12288	B	18	L28-FRAG F1; tools/frag/vastu_frag.t1 standalone image, limit set before measuring	active
+web_t2_runtime_js_bytes	10971	B	ADR-0076 D8; web/sasweb-runtime.mjs measured by wc -c	10971	active
+jalapatrakara_code_bytes	34117	B	crates/sadhana-t1/src/jalapatrakara.t1 measured by wc -c	34117	active

@@ -22,7 +22,7 @@
 # host without an emulator. `tools/sanskriti-demo.sh` remains the QEMU arm and
 # `check-sassembly-identity.sh` remains the browser arm; neither can run on a
 # machine without `qemu-system-riscv64` or the wasm32 target, and BOTH of those
-# already exit 77 here. This one needs nothing but `cargo`, which is why it can
+# already exit 77 here. This one needs nothing but the native toolchain, which is why it can
 # be the editor's default and why it can be in a gate that runs every cycle.
 #
 # ## The expectation is not a snapshot of today's output
@@ -56,7 +56,6 @@ cd "$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)" || exit 1
 # `CANNOT RUN:` must be the FIRST line and spelled EXACTLY that. gate.sh's run()
 # matches `^(SKIPPED|CANNOT RUN):` and prints only the first match; a decorated
 # prefix loses the reason, and the whole point of a skip is that it names itself.
-command -v cargo >/dev/null || { echo "CANNOT RUN: cargo absent"; exit 77; }
 
 PROGRAM=spec/namaste.sas
 CONTROL=spec/bare-metal.sas
@@ -123,7 +122,7 @@ fi
 # testing something other than what arm 1 tests.
 # The native assembler exits 77 when no Stage 1 image can be had: could not run, not a failure.
 tools/sadhana-native.sh "$PROGRAM" "$work/probe.elf" >/dev/null 2>&1
-[ $? -eq 77 ] && { echo "  CANNOT RUN  sadhana-native.sh: no wrapper image (exit 77)"; exit 77; }
+case $? in 77) echo "  CANNOT RUN  assembler wrapper: no wrapper image (exit 77)"; exit 77;; esac
 
 roundtrip() {
     src=$1; elf=$work/$(basename "$src" .sas).elf

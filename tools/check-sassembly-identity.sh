@@ -213,8 +213,8 @@ wasm=${YANTRA_WASM:-}  # YANTRA_WASM: native module; unset, build it (tools/buil
 if [ -z "$wasm" ]; then
   wasm=$work/yantra.wasm
   rc=0; sh tools/build-yantra-wasm.sh "$wasm" >"$work/bw.log" 2>&1 || rc=$?
-  [ "$rc" -ne 77 ] || { echo "SKIPPED: native yantra wasm cannot build (no node/python3/cached Stage 1)"; exit 77; }
-  [ "$rc" -eq 0 ] || { tail -5 "$work/bw.log"; echo "  FAIL  native yantra wasm build rc=$rc"; exit 1; }
+  case $rc in 77) echo "SKIPPED: native L28 wasm cannot build (no node/python3/cached Stage 1)"; exit 77;; esac
+  [ "$rc" -eq 0 ] || { tail -5 "$work/bw.log"; echo "  FAIL  native L28 wasm build rc=$rc"; exit 1; }
 fi
 wasm_out=$(node -e '
   const fs = require("fs");

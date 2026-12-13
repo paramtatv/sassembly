@@ -31,10 +31,11 @@
 #
 # Usage: tools/check-grammar.sh
 set -uo pipefail
+SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 cd "$(dirname "$0")/.."
 
 GRAMMAR=grammar/tree-sitter-sassembly
-ORACLE=spec/parse-shape-t0.tsv
+ORACLE=${CHECK_GRAMMAR_ORACLE:-spec/parse-shape-t0.tsv}   # override only for the negative control below
 
 if ! command -v tree-sitter >/dev/null 2>&1; then
     echo "SKIPPED: tree-sitter is not installed (B-102 approved it: brew install tree-sitter-cli)"
@@ -215,4 +216,21 @@ if [ "$nmis" -gt 0 ] || [ "$nex" -gt 0 ] || [ "$nerr" -gt 0 ] || [ "$nnever" -gt
     exit 1
 fi
 
+
+# Negative controls (both directions): rerun this script against a mutated oracle —
+# one row dropped (grammar "invents" a statement) and one row invented (grammar
+# "misses" a statement). Each rerun MUST exit 1, or the comparison cannot fail.
+if [ -z "${CHECK_GRAMMAR_NOCTL:-}" ]; then
+    first=$(awk -F'\t' '/^#/ {next} NF == 4 && $1 != "file" { print NR; exit }' "$ORACLE")
+    [ -n "$first" ] || { echo "  FAIL  negative control: no oracle row to mutate"; exit 1; }
+    sed "${first}d" "$ORACLE" > "$T/oracle.drop"
+    { cat "$ORACLE"; awk -F'\t' -v OFS='\t' '/^#/ {next} NF == 4 && $1 != "file" { print $1, 999999, $3, "negctl_invented"; exit }' "$ORACLE"; } > "$T/oracle.add"
+    for v in drop add; do
+        if CHECK_GRAMMAR_NOCTL=1 CHECK_GRAMMAR_ORACLE="$T/oracle.$v" bash "$SELF" >/dev/null 2>&1; then
+            echo "  FAIL  negative control SILENT: grammar check passed against oracle with a row ${v}ed"
+            exit 1
+        fi
+    done
+    echo "negative controls: dropped-row and invented-row oracles both refused"
+fi
 printf '\ngrammar agrees with sadhana on all %s statements in %s files.\n' "$nor" "$nsources"

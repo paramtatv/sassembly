@@ -112,6 +112,22 @@ for addr in ०षोड्८०२००००० ०षोड्८०४०�
     prev_first=$first
 done
 
+# Negative controls: the verdict must REFUSE each mutation of the last good run —
+# a duplicate block, a misaligned or out-of-region block, a wrapped ninth
+# allocation, a freed block not reused.
+if [ "$fail" -eq 0 ]; then
+    f1=$((16#$(sed -n 1p "$tmp/lines")))
+    for m in "2 $(sed -n 1p "$tmp/lines")" "5 $(printf %016x $((f1 + 8)))" \
+             "4 $(printf %016x $((f1 + 64 * 64)))" "9 $(sed -n 1p "$tmp/lines")" \
+             "10 $(sed -n 1p "$tmp/lines")"; do
+        set -- $m
+        awk -v n="$1" -v v="$2" 'NR==n{print v;next}{print}' "$tmp/lines" > "$tmp/lines.m"
+        if verdict_freelist "$tmp/lines.m" >/dev/null 2>&1; then
+            echo "  FAIL  negative control SILENT: verdict accepted line $1 = $2"; fail=1
+        fi
+    done
+fi
+
 [ "$fail" -eq 0 ] || { echo; echo "the allocator is wrong."; exit 1; }
 echo
 echo "ok  eight distinct blocks inside the region, exhaustion reported as 0"

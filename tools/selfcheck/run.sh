@@ -23,6 +23,8 @@
 #               file_* with --files, the native file window);
 #               every other native program runs with an EMPTY bin dir, so t1-run.sh cannot fall back to yantra (it refuses)
 #   SC_FILES_PROGS  programs that run NATIVELY with `--files <their root copy>` (default: none; t1tests passes a group's files.txt)
+#   SC_GRANT_PROGS  programs that run NATIVELY with YANTRA_GRANT_SPAWN=1 (default: none; t1tests passes a group's grants.txt)
+#   SC_EVENT_PROGS  programs that run with a recorded event log (a WAIT is answered live and logged; plain mode halts on it): native YANTRA_RECORD_EVENTS=<log>, yantra --record-events <log> (t1tests passes a group's events.txt)
 #   SC_EXPECTED the pin file (default $SC_DIR/expected.tsv)     SC_SKIP "glob ..." programs left out of the run and the digest
 #   SC_REQUIRE  a file of program names that MUST be pinned and present (the landing passes the base's list)
 #   SC_T1RUN    the native runner (default tools/t1-run.sh)     SC_TIMEOUT  seconds per program (unset/0 = none)  SC_JOBS  max programs at once (cores)
@@ -51,6 +53,8 @@ yantra=${SC_YANTRA:-$tgt/release/yantra-run}
 t1run=${SC_T1RUN:-$root/tools/t1-run.sh}
 yprogs=${SC_YANTRA_PROGS:-}
 fprogs=${SC_FILES_PROGS:-}
+gprogs=${SC_GRANT_PROGS:-}
+eprogs=${SC_EVENT_PROGS:-}
 runner=${SC_RUNNER:-auto}
 tmo=${SC_TIMEOUT:-0}   # 0 = no ceiling (with-timeout.pl arms no alarm); host load gave 34 false TIMEOUTs at 60 (L-NIGHTLY-SCTIMEOUT)
 case $tmo in *[!0-9]*) echo "run.sh: SC_TIMEOUT must be a non-negative integer (got '$tmo')" >&2; exit 2 ;; esac
@@ -58,7 +62,7 @@ case ${SC_JOBS-} in '') ;; 0*|*[!0-9]*) echo "run.sh: SC_JOBS must be a positive
 wt="perl $here/../with-timeout.pl"
 jobs=${SC_JOBS:-$(c=$(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc 2>/dev/null || echo 4); l=$(uptime | sed "s/.*load averages*: *//;s/[ ,].*//;s/\..*//"); l=${l:-0}; j=$((c - l)); [ $j -ge $((c / 2)) ] || j=$((c / 2)); [ $j -ge 1 ] || j=1; echo $j)}   # default = idle cores, floor cores/2, never all at once on a loaded host (L-SCWARM, L-SCLOAD)
 [ "$runner" = auto ] && { if [ -x "$t1run" ]; then runner=native; else runner=yantra; fi; }
-[ "$mode" != run ] && runner=yantra
+[ "$mode" != run ] && [ "${SC_RUNNER:-auto}" = auto ] && runner=yantra   # explicit SC_RUNNER honoured in capture/both: device cases cannot be pinned by yantra
 case $runner in
   yantra) YANTRA_STEPS=${YANTRA_STEPS:-1000000000000}; export YANTRA_STEPS
           [ -x "$yantra" ] || { echo "run.sh: no yantra-run at $yantra (set SC_YANTRA)" >&2; exit 2; } ;;
@@ -69,6 +73,7 @@ esac
 
 if command -v sha256sum >/dev/null 2>&1; then sha() { sha256sum | cut -d' ' -f1; }; else sha() { shasum -a 256 | cut -d' ' -f1; }; fi
 now() { perl -MTime::HiRes=time -e 'printf "%.3f\n", time'; }
+export LC_ALL=C   # macOS awk/grep compare by locale collation, so distinct Devanagari names collide under en_US.UTF-8; byte compare
 bad=0
 mismatch() { echo "MISMATCH $1: $2" >&2; bad=$((bad + 1)); }
 
@@ -102,6 +107,10 @@ if [ -n "${SC_SKIP:-}" ]; then
   for n in $names; do sk=; for g in $SC_SKIP; do case $n in $g) sk=1 ;; esac; done; [ -n "$sk" ] || keep="$keep $n"; done
   set +f; names=$keep
 fi
+# ER-R4056: the L28 shim has no spawn grant (dev.t1a "env/spawn NotGranted"), so a grants.txt program has no yantra counterpart: native-only, left out of the yantra run
+if [ "$runner" = yantra ] && [ -n "$gprogs" ]; then
+  keep=; for n in $names; do case " $gprogs " in *" $n "*) echo "selfcheck: $n: grant program, native-only (L28 shim has no spawn grant)" >&2 ;; *) keep="$keep $n" ;; esac; done; names=$keep
+fi
 count=$(echo $names | wc -w | tr -d ' ')
 [ "$count" -gt 0 ] || { echo "selfcheck: FAILED, zero programs to run" >&2; exit 1; }
 
@@ -119,7 +128,8 @@ for n in $names; do
     if [ ! -s "$elf" ]; then echo "no image $elf (run build.sh)" > "$tmp/$n.err"; echo 127 > "$tmp/$n.rc"; : > "$tmp/$n.out"; exit 0; fi
     if [ "$dir/$n.t1" -nt "$elf" ]; then echo "image $elf is OLDER than $n.t1 (stale; rebuild)" > "$tmp/$n.err"; echo 126 > "$tmp/$n.rc"; : > "$tmp/$n.out"; exit 0; fi
     case $runner in
-      yantra) $wt "$tmo" "$yantra" --files "$tmp/$n.root" "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
+      yantra) ev=; case " $eprogs " in *" $n "*) ev="--record-events $tmp/$n.ev" ;; esac
+              $wt "$tmo" "$yantra" $ev --files "$tmp/$n.root" "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
       native) case " $yprogs " in
                 *" $n "*) if [ -x "$yantra" ]; then $wt "$tmo" "$yantra" --files "$tmp/$n.root" "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err"
                           else echo "no pinned yantra-run for $n (SC_YANTRA=$yantra)" > "$tmp/$n.err"; : > "$tmp/$n.out"; false; fi ;;
@@ -128,10 +138,12 @@ for n in $names; do
                    # its region is small (the threshold off) on SC_FJ_THREADS threads, so a default-on regression is a
                    # selfcheck failure; every other program runs with t1-run's default (the CPUs)
                    fl=; case " $fprogs " in *" $n "*) fl="--files $tmp/$n.root" ;; esac; case $n in file_*) fl="--files $tmp/$n.root" ;; esac   # no FILES_PROGS: fl empty, argv identical
+                   gr=; case " $gprogs " in *" $n "*) gr=1 ;; esac   # grants.txt: the spawn capability (no GRANT_PROGS: gr empty, argv identical)
+                   ev=; case " $eprogs " in *" $n "*) ev=1 ;; esac   # events.txt: the WAIT device answers live and logs (no EVENT_PROGS: ev empty, argv identical)
                    case $n in
                      fj_*|*region*) SASSEMBLY_NATIVE_FJ_MIN=0 SASSEMBLY_NATIVE_THREADS=${SC_FJ_THREADS:-8} SAS_BIN="$tmp/nobin" \
-                                    T1_RUN_REQUIRE_NATIVE=1 $wt "$tmo" "$t1run" $fl "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
-                     *) SAS_BIN="$tmp/nobin" T1_RUN_REQUIRE_NATIVE=1 $wt "$tmo" "$t1run" $fl "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
+                                    T1_RUN_REQUIRE_NATIVE=1 ${gr:+env YANTRA_GRANT_SPAWN=1} ${ev:+env YANTRA_RECORD_EVENTS=$tmp/$n.ev} $wt "$tmo" "$t1run" $fl "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
+                     *) SAS_BIN="$tmp/nobin" T1_RUN_REQUIRE_NATIVE=1 ${gr:+env YANTRA_GRANT_SPAWN=1} ${ev:+env YANTRA_RECORD_EVENTS=$tmp/$n.ev} $wt "$tmo" "$t1run" $fl "$elf" > "$tmp/$n.out" 2> "$tmp/$n.err" ;;
                    esac ;;
               esac ;;
     esac
@@ -208,6 +220,9 @@ fi
 
 digest=$(LC_ALL=C sort "$tmp/results.tsv" 2>/dev/null | sha)
 echo "selfcheck: digest $digest"
+# digest over the programs both runners run (grants.txt programs excluded): the --both cross-runner compare
+cdigest=$(LC_ALL=C sort "$tmp/results.tsv" 2>/dev/null | awk -F'\t' -v g=" $gprogs " 'index(g, " " $1 " ") == 0' | sha)
+echo "selfcheck: common-digest $cdigest"
 echo "selfcheck: $count programs, runner=$runner, mode=$mode, elapsed ${elapsed}s"
 if [ "$bad" -gt 0 ]; then echo "selfcheck: FAILED, $bad mismatch(es)" >&2; exit 1; fi
 echo "selfcheck: ok"

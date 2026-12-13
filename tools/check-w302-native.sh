@@ -15,6 +15,7 @@
 # NEGATIVE CONTROL (always run, first): one projected octet of the first golden is flipped; the comparison must
 # say DIFFER, and a not-an-ELF file must be REFUSED. If either passes, the check is vacuous and fails.
 # Regenerate the table (needs a Rust sadhana, W302_SADHANA=<bin>): tools/check-w302-native.sh --regen
+# Modes: src, obj, rb (read-back link: objects re-read from disk, relinked, byte-compared in full; W302_RB_CORRUPT=1 self-tests it -> FAIL).
 # Env: W302_ONLY=<regex> restricts the rows run (smoke), W302_NATIVE_MODES="src obj" (default both),
 # W302_JOBS=<n> parallel runs (default: core count).
 # Exits 0 all identical, 1 any failure, 77 cannot run.
@@ -33,7 +34,7 @@ if [ "${1:-}" = "--regen" ]; then
     printf '# W-302 frozen oracle: sha256 of Rust sadhana image under ruling (a) (tools/w302-proj.sh image). program(+program)\taddr(- = default)\tsha256|REFUSED\n'
     while IFS=$'\t' read -r name addr; do
       a=(); [ "$addr" != "-" ] && a=(--स्थान "$addr")
-      rm -f "$WORK/r.elf"; srcs=(); IFS=+ read -ra ps <<<"$name"; for p in "${ps[@]}"; do srcs+=("spec/$p.sas"); done
+      rm -f "$WORK/r.elf"; srcs=(); IFS=+ read -ra ps <<<"$name"; for p in ${ps[@]+"${ps[@]}"}; do srcs+=("spec/$p.sas"); done
       "$W302_SADHANA" ${a[@]+"${a[@]}"} "${srcs[@]}" "$WORK/r.elf" >/dev/null 2>&1
       if [ -s "$WORK/r.elf" ]; then h=$($PROJ "$WORK/r.elf") || h=REFUSED; else h=REFUSED; fi
       printf '%s\t%s\t%s\n' "$name" "$addr" "$h"
@@ -52,7 +53,7 @@ fi
 [ -s "$GOLD" ] || { echo "FAIL: $GOLD missing"; exit 1; }
 # Probe: can the native side run at all? 77 => could not run.
 ./tools/sadhana-native.sh spec/namaste.sas "$WORK/probe.elf" >"$WORK/probe.log" 2>&1; prc=$?
-[ "$prc" -eq 77 ] && { echo "CANNOT RUN: no Stage 1 / wrapper image for sadhana-native (exit 77)"; exit 77; }
+[ "$prc" -eq 77 ] && { echo "CANNOT RUN: no Stage 1 / wrapper image for sadhana-native (exit 77)"; exit 77; } # R15-JUST: sadhana-native.sh is the live native .t1 assembler wrapper (no Rust); 77 = no Stage 1 image, a missing input
 [ "$prc" -eq 0 ] || { echo "FAIL: sadhana-native probe exit $prc"; tail -5 "$WORK/probe.log"; exit 1; }
 
 fail=0 n=0
@@ -75,23 +76,52 @@ if [ "$(verdict "$bad" "$WORK/junk.elf")" = ok ] || [ "$($PROJ "$WORK/junk.elf" 
 if [ "$(verdict "$bad" "$WORK/nc.elf")" != DIFFER ]; then echo "FAIL: negative control is vacuous (mutated golden matched)"; exit 1; fi
 echo "negative control: mutated golden -> DIFFER, junk image -> REFUSED (as required)"
 
-modes=${W302_NATIVE_MODES:-"src obj"}
+# rbverdict A B -> ok|DIFFER|MISSING: byte-compare two linked images in full (read back from disk; cmp, no projection).
+rbverdict() { [ -s "$1" ] && [ -s "$2" ] || { echo MISSING; return; }; cmp -s "$1" "$2" && echo ok || echo DIFFER; }
+# --- read-back negative control (rb mode): link namaste (object -> --संयोजय), read the image back, flip one octet
+# of the read-back copy, and a truncated copy; both must say DIFFER. An unmutated copy must say ok (not vacuous).
+./tools/sadhana-native.sh --वस्तु spec/namaste.sas "$WORK/rbn.o" >/dev/null 2>&1 &&
+  ./tools/sadhana-native.sh --संयोजय "$WORK/rbn.o" "$WORK/rbn.elf" >/dev/null 2>&1 || { echo "FAIL: read-back control could not link namaste"; exit 1; }
+cp "$WORK/rbn.elf" "$WORK/rbn.same"; cp "$WORK/rbn.elf" "$WORK/rbn.flip"; cp "$WORK/rbn.elf" "$WORK/rbn.trunc"
+rbn=$(wc -c <"$WORK/rbn.elf" | tr -d ' '); [ "$rbn" -gt 64 ] || { echo "FAIL: read-back control image too small"; exit 1; }
+printf '\377' | dd of="$WORK/rbn.flip" bs=1 seek=$((rbn-1)) conv=notrunc 2>/dev/null
+[ "$(od -An -tu1 -j $((rbn-1)) -N1 "$WORK/rbn.elf" | tr -d ' ')" = 255 ] && printf '\000' | dd of="$WORK/rbn.flip" bs=1 seek=$((rbn-1)) conv=notrunc 2>/dev/null
+head -c $((rbn-1)) "$WORK/rbn.elf" > "$WORK/rbn.trunc"
+if [ "$(rbverdict "$WORK/rbn.elf" "$WORK/rbn.same")" != ok ] || [ "$(rbverdict "$WORK/rbn.elf" "$WORK/rbn.flip")" != DIFFER ] \
+   || [ "$(rbverdict "$WORK/rbn.elf" "$WORK/rbn.trunc")" != DIFFER ] || [ "$(rbverdict "$WORK/rbn.elf" "$WORK/none")" != MISSING ]; then
+  echo "FAIL: read-back negative control is vacuous (corrupt/truncated/missing read-back not caught)"; exit 1; fi
+echo "negative control: read-back flipped octet -> DIFFER, truncated -> DIFFER, missing -> MISSING (as required)"
+
+modes=${W302_NATIVE_MODES:-"src obj rb"}
 # one N NAME ADDR GOLD MODE -> writes "ok|FAIL  NAME @ ADDR [MODE]: VERDICT" to $WORK/v.N (runs are independent;
 # they fan out W302_JOBS wide, default the core count, so the census fits a 300 s budget — L-C6R1-SPLIT car-alone).
 one() {
   local n=$1 name=$2 addr=$3 gold=$4 m=$5 out="$WORK/o$1.elf" a=() srcs=() ps=() objs=() k=0 okobj=1 s v
   [ "$addr" != "-" ] && a=(--स्थान "$addr")
-  IFS=+ read -ra ps <<<"$name"; for s in "${ps[@]}"; do srcs+=("spec/$s.sas"); done
+  IFS=+ read -ra ps <<<"$name"; for s in ${ps[@]+"${ps[@]}"}; do srcs+=("spec/$s.sas"); done
   if [ "$m" = src ]; then
     ./tools/sadhana-native.sh ${a[@]+"${a[@]}"} "${srcs[@]}" "$out" >/dev/null 2>&1
+  elif [ "$m" = rb ]; then
+    # read-back link: object per source -> link (image A); objects read back from disk under other names -> link again
+    # (image B); A and B must be byte-identical, and A's projection must equal the golden.
+    local rb2="$WORK/rb$n" okrb=1 o2=() ; mkdir -p "$rb2" || okrb=0
+    for s in ${srcs[@]+"${srcs[@]}"}; do k=$((k+1)); ./tools/sadhana-native.sh --वस्तु "$s" "$WORK/o$n.$k.o" >/dev/null 2>&1 || okrb=0; objs+=("$WORK/o$n.$k.o"); done
+    [ $okrb = 1 ] && ./tools/sadhana-native.sh ${a[@]+"${a[@]}"} --संयोजय "${objs[@]}" "$out" >/dev/null 2>&1
+    k=0; for s in ${objs[@]+"${objs[@]}"}; do k=$((k+1)); cat "$s" > "$rb2/rb.$k.obj" 2>/dev/null && cmp -s "$s" "$rb2/rb.$k.obj" || okrb=0; o2+=("$rb2/rb.$k.obj"); done
+    # W302_RB_CORRUPT=1 (self-test of the control): flip the first octet of the first read-back object copy
+    [ "${W302_RB_CORRUPT:-0}" = 1 ] && [ $okrb = 1 ] && printf 'X' | dd of="${o2[0]}" bs=1 conv=notrunc 2>/dev/null
+    [ $okrb = 1 ] && ./tools/sadhana-native.sh ${a[@]+"${a[@]}"} --संयोजय "${o2[@]}" "$rb2/b.elf" >/dev/null 2>&1
+    v=$(verdict "$gold" "$out"); rv=$(rbverdict "$out" "$rb2/b.elf")
+    case $v/$rv in ok/ok|REFUSED-both/MISSING|REFUSED-both/ok) echo "ok    $name @ $addr [$m]: $v readback-$rv";; *) echo "FAIL  $name @ $addr [$m]: $v readback-$rv";; esac > "$WORK/v.$n"
+    return
   else
-    for s in "${srcs[@]}"; do k=$((k+1)); ./tools/sadhana-native.sh --वस्तु "$s" "$WORK/o$n.$k.o" >/dev/null 2>&1 || okobj=0; objs+=("$WORK/o$n.$k.o"); done
+    for s in ${srcs[@]+"${srcs[@]}"}; do k=$((k+1)); ./tools/sadhana-native.sh --वस्तु "$s" "$WORK/o$n.$k.o" >/dev/null 2>&1 || okobj=0; objs+=("$WORK/o$n.$k.o"); done
     [ $okobj = 1 ] && ./tools/sadhana-native.sh ${a[@]+"${a[@]}"} --संयोजय "${objs[@]}" "$out" >/dev/null 2>&1
   fi
   v=$(verdict "$gold" "$out")
   case $v in ok|REFUSED-both) echo "ok    $name @ $addr [$m]: $v";; *) echo "FAIL  $name @ $addr [$m]: $v";; esac > "$WORK/v.$n"
 }
-export -f one verdict; export WORK PROJ
+export -f one verdict rbverdict; export WORK PROJ
 J=${W302_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 while IFS=$'\t' read -r name addr gold; do
   case $name in '#'*|'') continue;; esac

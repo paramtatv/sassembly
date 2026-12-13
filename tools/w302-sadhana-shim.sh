@@ -30,6 +30,7 @@
 # Anything else is refused by name rather than guessed. Each call is appended to
 # $W302_SHIM_LOG as one line, so the driver can show that a PASS was fed.
 set -u
+. "$(dirname "$0")/yantra-ram.env"
 
 log() {
     if [ -n "${W302_SHIM_LOG:-}" ]; then printf '%s\n' "$1" >>"$W302_SHIM_LOG"; fi
@@ -170,7 +171,7 @@ if [ "$stem" = "$b" ] || [ -z "$stem" ] || [ -z "${stem#"${stem%%[!.]*}"}" ]; th
 
 (
     unset YANTRA_INPUT_TRACE
-    YANTRA_INPUT=$PAYLOAD YANTRA_INPUT_NAME=$stem YANTRA_RAM=${W302_YANTRA_RAM-1073741824} \
+    YANTRA_INPUT=$PAYLOAD YANTRA_INPUT_NAME=$stem YANTRA_RAM=${W302_YANTRA_RAM-$YANTRA_RAM_DEFAULT} \
         YANTRA_STEPS=4000000000000
     export YANTRA_INPUT YANTRA_INPUT_NAME YANTRA_RAM YANTRA_STEPS
     "$W302_YANTRA_RUN" "$W302_NATIVE" "$loadarg" "$modeno" >"$TMP/stdout" 2>"$TMP/stderr"
@@ -187,6 +188,7 @@ fi
 ocnt=$(wc -c <"$TMP/stdout"); ocnt=$(( ocnt + 0 ))
 if [ "$rc" -ne 0 ] || [ "$status" != 0 ] || [ "$ocnt" -eq 0 ]; then
     lastline=$(awk 'NF { l = $0 } END { sub(/[ \t\r]+$/, "", l); printf "%s", l }' "$TMP/stderr")
+    [ "$ocnt" -gt 0 ] && LC_ALL=C tr -d '\000' <"$TMP/stdout" >&2
     refuse "the .t1 chain wrote no $what for $out: status ${status:-None}, exit $rc, $ocnt octets — $lastline"
 fi
 cat "$TMP/stdout" >"$out" || exit 1

@@ -9,7 +9,7 @@
 #   <image sha256>/<target>-<key of compiler key + both translators>-<ARG0 sha256[:16]>/image.native
 #                                            a translation (ARG0 is in its octets)
 # <compiler key> = sha256 over the names and octets of crates/sadhana-t1/src/*.t1,
-# crates/sadhana/** , Cargo.lock, the spec/ files that
+# crates/sadhana/** , the spec/ files that
 # tools/compiler-key-spec.txt keys and that list itself — the sources t1_image and Stage 1 come
 # from (both are deterministic, so the same key means the same octets on every host). A tree
 # without the list keys all of spec/** (the key before 2026-10-10).
@@ -98,7 +98,7 @@ host_target() {
 }
 
 # compiler_key: sha256 over "compiler-key v2\0" then, per file, 8-byte BE len(name), name, 8-byte BE len(data), data. Files = core
-# (compiler *.t1, crates/sadhana/**, Cargo.lock) + spec/** (the keyed ones) + tools/compiler-key-spec.txt, each group sorted by path
+# (compiler *.t1, crates/sadhana/**) + spec/** (the keyed ones) + tools/compiler-key-spec.txt, each group sorted by path
 # COMPONENTS (byte order, "/" sorting below every other octet). POSIX sh + awk + od-free printf, no python (N48); byte-identical to
 # the python it replaced (tools/test-compiler-key.sh K8 pins a golden key). No compiler here ($SAS holds no *.t1): no key, exit 1.
 ck_be8() {   # 8-byte big-endian N as raw octets, in shell arithmetic only (no fork)
@@ -127,7 +127,6 @@ compiler_key_compute() (
     {
         ck_ls "$ck_comp" | awk -v d="$ck_comp" '/\.t1$/ && !/\// { print "crates/sadhana-t1/src/" $0 "\t" d "/" $0 }'
         ck_ls "$ck_root/crates/sadhana" | awk -v d="$ck_root/crates/sadhana" '{ print "crates/sadhana/" $0 "\t" d "/" $0 }'
-        [ ! -f "$ck_root/Cargo.lock" ] || printf 'Cargo.lock\t%s/Cargo.lock\n' "$ck_root"
     } > "$ck_t/core"
     ck_ls "$ck_spec" | awk '{ print "spec/" $0 }' > "$ck_t/spec.names"
     if [ -f "$ck_lst" ]; then
@@ -351,6 +350,13 @@ trusted_translator() {
     local tg=$1 row want d f dirs= hosts line
     row=$(pin_row "$tg") || { echo "t1-native: no trusted seed translator: no pin row for $tg in tools/translator-seed.sha256" >&2; return 1; }
     want=$(printf '%s\n' "$row" | cut -f2)
+    # the pin row's field 4 is the anuvada.t1 sha256 N_T was made from; when this tree's anuvada.t1 differs, N_T
+    # is a translator of OTHER source whose octets can differ from the native translator's: REFUSED by name, never used silently
+    local psrc; psrc=$(printf '%s\n' "$row" | cut -f4)
+    if [ "$psrc" != "$(sha "$TRANSLATOR")" ]; then
+        echo "t1-native: REFUSED — SEEDPIN STALE: tools/translator-seed.sha256 row $tg pins anuvada.t1 ${psrc%"${psrc#????????}"}, this tree's anuvada.t1 is $(sha "$TRANSLATOR" | cut -c1-8): the seed N_T was made from other source; re-pin it (SEEDREPIN car) before any build that needs the seed" >&2
+        return 1
+    fi
     dirs=$CACHE/translator-seed/$tg
     dirs="$dirs
 ${FIXPOINT_CACHE:-$HOME/.sansos-fixpoint-cache}/translator-seed/$tg"
@@ -379,7 +385,7 @@ EOF_D
 translator_elf() {
     local d=$CACHE/translator/$(compiler_key)-$(sha "$TRANSLATOR") s1 nat tmp T1N_SEED_ONLY=1
     if fresh "$d/anu.elf"; then echo "$d/anu.elf"; return 0; fi
-    switch T1_BUILD_CACHED_ONLY && return 1
+    switch T1_BUILD_CACHED_ONLY && { echo "t1-native: REFUSED — T1_BUILD_CACHED_ONLY=1 and no cached translator ELF ($d/anu.elf)" >&2; return 1; }
     # only from a Stage 1 this cache key can vouch for: the canonical entry, or a native one the RECORD names. Otherwise no
     # translator ELF is published under this key (8f F1), and translations fall back to the oracle (byte-identical)
     s1=$CACHE/stage1/$(compiler_key)/stage1.elf
@@ -456,6 +462,15 @@ EOF
                 fjk=-fj; fjenv=ANUVADA_FORKJOIN=1 ;;
         esac
     fi
+    # A1 TRAP (R10-1, T1N_A1TRAP=1): guard-free heap access, SIGSEGV handler + site table; trace 2097152 + 62, Linux x86-64
+    # only, its own cache entry; default OFF so every other image stays byte-identical
+    if [ -z "$noself" ] && [ -n "${T1N_A1TRAP:-}" ] && [ "$tgt" = x86_64-linux ] && [ -z "$wm" ] && [ -z "$vd" ]; then
+        code=2097214; fjk=-a1t; fjenv=
+        # controls (default OFF): NOSIG = no sigaction; DROP = one table entry dropped; A1H = guards removed, no band, no handler
+        [ -n "${T1N_A1TRAP_NOSIG:-}" ] && { code=6291518; fjk=-a1tns; }
+        [ -n "${T1N_A1TRAP_DROP:-}" ] && { code=10485822; fjk=-a1tdr; }
+        [ -n "${T1N_A1H:-}" ] && { code=18874430; fjk=-a1h; }
+    fi
     # the key covers BOTH translators AND the compiler key (the translator ELF is made by the compiler):
     # a host may translate with the seed N_T (named by its pin row), and an edit to any of them must never
     # reuse a cached translation
@@ -469,24 +484,33 @@ EOF
     local ck; ck=$(compiler_key) && [ -n "$ck" ] || { echo "t1-native: REFUSED — no compiler key: $T1_COMPILER_SRC holds no .t1 sources (set SAS to the checkout, or --compiler)" >&2; return 1; }
     tsha=$(strsha "$ck$(sha "$TRANSLATOR")$(pin_key "$tgt")")
     # the image's link base is part of the key (it is in the image sha too; named so a key never hides it)
-    dir=$CACHE/$(sha "$img")/$tgt-$tsha-$(strsha "$arg0" | cut -c1-16)-b$(image_base "$img")$fjk$wmk$vdk
-    out=$dir/image.native
+    # WHICH translator made an entry is part of its key: -tn = the .t1 translator (native, or its ELF under yantra-run),
+    # -ts<N_T sha[:12]> = the seed N_T. Two makers of one entry used to share one dir, and the second publish() was refused as DIFFERENT content.
+    dirb=$CACHE/$(sha "$img")/$tgt-$tsha-$(strsha "$arg0" | cut -c1-16)-b$(image_base "$img")$fjk$wmk$vdk
+    dir=$dirb-tn; out=$dir/image.native
     if fresh "$out"; then echo "$out"; return 0; fi
-    switch T1_BUILD_CACHED_ONLY && return 1
+    local sp; sp=$(pin_row "$tgt" | cut -f2 | cut -c1-12)
+    [ -z "$sp" ] || { fresh "$dirb-ts$sp/image.native" && { echo "$dirb-ts$sp/image.native"; return 0; }; }
+    switch T1_BUILD_CACHED_ONLY && { echo "t1-native: REFUSED — T1_BUILD_CACHED_ONLY=1 and no cached translation ($out)" >&2; return 1; }
     mkdir -p "$dir"
     tmp=$(tmpname "$out"); log=$tmp.log   # per-process: concurrent cold translations never share a file
     if [ -z "$noself" ] && [ -z "${T1N_SEED_ONLY:-${T1N_ORACLE_ONLY:-}}" ] && nat=$(native_translator) ; then
         echo "t1-native: translating $(basename "$img") for $tgt by the native translator" >&2
         env -u YANTRA_INPUT_ENTRY YANTRA_INPUT="$img" YANTRA_INPUT_NAME="$arg0" YANTRA_INPUT_TRACE="$code" \
-            YANTRA_RAM=1073741824 YANTRA_STEPS=10000000000000 "$nat" > "$tmp" 2> "$log"
-    elif [ -z "${T1N_SEED_ONLY:-${T1N_ORACLE_ONLY:-}}" ] && [ -x "$BIN/yantra-run" ] && anu=$(translator_elf); then
+            YANTRA_RAM=2684354560 YANTRA_STEPS=10000000000000 "$nat" > "$tmp" 2> "$log"
+    # a noself (bootstrap) translation is what yantra-run itself needs (the shim runs t1-run.sh on yi.elf, which needs this very
+    # translation): routing it through the shim re-enters at depth 2 and exits 3 on a cold cache. With a trusted seed present the
+    # seed translates it (branch 3); the shim stays the route only when no seed exists.
+    elif [ -z "${T1N_SEED_ONLY:-${T1N_ORACLE_ONLY:-}}" ] && [ -x "$BIN/yantra-run" ] && { [ -z "$noself" ] || ! trusted_translator "$tgt" >/dev/null 2>&1; } && anu=$(translator_elf); then
         echo "t1-native: translating $(basename "$img") for $tgt by the .t1 translator under yantra-run" >&2
         env -u YANTRA_INPUT_ENTRY YANTRA_INPUT="$img" YANTRA_INPUT_NAME="$arg0" YANTRA_INPUT_TRACE="$code" \
-            YANTRA_RAM=1073741824 YANTRA_STEPS=10000000000000 "$BIN/yantra-run" "$anu" > "$tmp" 2> "$log"
+            YANTRA_RAM=2684354560 YANTRA_STEPS=10000000000000 "$BIN/yantra-run" "$anu" > "$tmp" 2> "$log"
     elif seed=$(trusted_translator "$tgt"); then
         echo "t1-native: translating $(basename "$img") for $tgt by the seed translator N_T ($(sha "$seed" | cut -c1-12))" >&2
+        dir=$dirb-ts$sp; out=$dir/image.native; mkdir -p "$dir"; tmp=$(tmpname "$out"); log=$tmp.log
+        [ -x "$seed" ] || { echo "t1-native: seed not executable: $seed" >&2; rm -f "$tmp" "$log"; return 1; }
         env -u YANTRA_INPUT_ENTRY YANTRA_INPUT="$img" YANTRA_INPUT_NAME="$arg0" YANTRA_INPUT_TRACE="$code" \
-            YANTRA_RAM=1073741824 YANTRA_STEPS=10000000000000 "$seed" > "$tmp" 2> "$log"
+            YANTRA_RAM=2684354560 YANTRA_STEPS=10000000000000 "$seed" > "$tmp" 2> "$log"
     else
         echo "t1-native: no translator can run for $(basename "$img") ($tgt): no trusted seed translator" >&2
         rm -f "$tmp" "$log"; return 1

@@ -140,8 +140,25 @@ for addr in ०षोड्८०२००००० ०षोड्८०४०�
     prev_arena=$arena; prev_ram=$ram
 done
 
+# Negative controls: the verdict must REFUSE each of these mutations of the last
+# good run, or it would also accept the silent placement defects it exists for.
+if [ "$fail" -eq 0 ]; then
+    l3=$((0x$(sed -n 3p "$tmp/lines"))); l4=$((0x$(sed -n 4p "$tmp/lines")))
+    ramend=$((0x$(sed -n 1p "$tmp/lines") + 0x$(sed -n 2p "$tmp/lines")))
+    for m in "4 $(printf %016x $((l3 - 4096)))" "4 $(printf %016x $((ramend + 4096)))" \
+             "4 $(printf %016x $((l4 + 1)))" "4 $(printf %016x $((l3 + 8192)))" \
+             "2 0000000000000000" "3 $(printf %016x $((ramend + 4096)))"; do
+        set -- $m
+        awk -v n="$1" -v v="$2" 'NR==n{print v;next}{print}' "$tmp/lines" > "$tmp/lines.m"
+        if arena_verdict "$tmp/lines.m" >/dev/null 2>&1; then
+            echo "  FAIL  negative control SILENT: verdict accepted line $1 = $2"; fail=1
+        fi
+    done
+fi
+
 [ "$fail" -eq 0 ] || { echo; echo "the arena is not placed correctly."; exit 1; }
 echo
+echo "negative controls: 6 mutated runs refused"
 echo "ok  the kernel reads /memory from the device tree and places its arena"
 echo "    inside that RAM and above its own image, aligned — with the arena"
 echo "    moving between link addresses because it is derived, and the RAM not"

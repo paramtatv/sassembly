@@ -39,8 +39,12 @@ cd "$root"
 # WEB-NATIVE: no cargo, no rustc, no wasm32 rustup target. Both modules are T1 builds (anuvada --target wasm32):
 #   yantra   tools/build-yantra-wasm.sh  (tools/t1-interp yi image -> anuvada -> zeroimp -> abi.sh)
 #   sadhana  tools/t1-interp/wasm/build-sadhana.sh (below)
-# YANTRA_WASM=<path> overrides with a prebuilt module. 77 = a needed binary (node, python3 for anuvada.py, yantra-run,
-# cached Stage 1) is truly absent, named by the builder: SKIPPED, never a PASS.
+# YANTRA_WASM=<path> overrides with a prebuilt module. 77 = a needed binary (node, yantra-run, a trusted
+# Stage 1 seed) is truly absent, named by the builder: SKIPPED, never a PASS.
+# A Stage 1 missing for this tree's compiler key is made NATIVELY from the trusted earlier image in seconds
+# (t1-build.sh, t1-native-lib.sh stage1_native); build-yantra-wasm.sh alone defaulted to T1_BUILD_CACHED_ONLY=1 and so
+# exited 77 on every fresh host. Default 0 here (never COLD: T1_BUILD_COLD stays unset); set 1 to forbid any build.
+T1_BUILD_CACHED_ONLY=${T1_BUILD_CACHED_ONLY:-0}; export T1_BUILD_CACHED_ONLY
 if [ -z "${YANTRA_WASM:-}" ]; then
   YANTRA_WASM=target/native-wasm/yantra.wasm; mkdir -p target/native-wasm
   _rc=0; sh tools/build-yantra-wasm.sh "$YANTRA_WASM" >"$YANTRA_WASM.log" 2>&1 || _rc=$?
@@ -61,12 +65,11 @@ wasm=$YANTRA_WASM
 # (t1_image, yantra-run, node; it names which): SKIPPED, never a PASS.
 # The module's sadhana_rev is `tools/src-rev.sh --t1-assembler` (assemble.t1 + crates/sadhana-t1/src/*.t1), and the page ELFs
 # below are assembled by the SAME T1 assembler (the as.elf beside the wasm) under yantra-run, so both stamps name one source.
-# If only a bare SADHANA_WASM is given (no .elf beside it) the ELFs come from `cargo run -p sadhana`, stamped with
-# crates/sadhana/src: the page then reads PROVENANCE: REV/MISMATCH (honest: the module was not built from that source).
+# A bare SADHANA_WASM with no .elf beside it has no assembler for the page ELFs: SKIPPED (77) below, never another assembler.
 if [ -z "${SADHANA_WASM:-}" ]; then
   _sw=target/native-wasm/sadhana_wasm.wasm; mkdir -p target/native-wasm
   _rc=0; sh tools/t1-interp/wasm/build-sadhana.sh "$_sw" >"$_sw.log" 2>&1 || _rc=$?
-  [ "$_rc" -ne 77 ] || { rm -f "$_sw.log"; echo "SKIPPED: native sadhana wasm cannot build (ANUVADA_RUN/ZEROIMP_RUN/t1_image)"; exit 77; }
+  [ "$_rc" -ne 77 ] || { rm -f "$_sw.log"; echo "SKIPPED: native sadhana wasm cannot build (no node or no Stage 1)"; exit 77; }
   [ "$_rc" -eq 0 ] || { tail -5 "$_sw.log"; rm -f "$_sw.log"; echo "  FAIL  native sadhana wasm build rc=$_rc"; exit 1; }
   rm -f "$_sw.log"; SADHANA_WASM=$_sw
 fi
@@ -84,7 +87,7 @@ sadhana_wasm=$SADHANA_WASM
 # (sealed in by `retired Rust build.rs`), and the page says whether they match.
 #
 # TAKEN FROM THE TREE AND NOT FROM THE BINARY, and the asymmetry is deliberate: the
-# `cargo run -q -p sadhana` below compiles from this same `crates/sadhana/src`, so the
+# native assembler below is built from this same T1 source, so the
 # tree's stamp IS that binary's provenance, whereas the wasm's must be sealed because a
 # `.wasm` can arrive from anywhere. 77 (no sha256 tool) becomes `unknown` rather than a
 # stamp that happens to match — the page renders that as a third state and not as
@@ -161,7 +164,7 @@ for p in $PROOFS $APPLICATIONS; do
     # arg 2 = mode 3 (.symtab/.strtab), the mode the tab's sadhana_assemble passes; arg 1 must then be explicit
     case $kind in app) ld="$((APP_LOAD_HEX)) 3" ;; *) ld="2147483648 3" ;; esac
     # shellcheck disable=SC2086
-    env -u YANTRA_INPUT_ENTRY YANTRA_STEPS="${YANTRA_STEPS:-1000000000}" YANTRA_INPUT="spec/$p.sas" YANTRA_INPUT_NAME="$p" YANTRA_RAM=1073741824 \
+    env -u YANTRA_INPUT_ENTRY YANTRA_STEPS="${YANTRA_STEPS:-1000000000}" YANTRA_INPUT="spec/$p.sas" YANTRA_INPUT_NAME="$p" YANTRA_RAM=2684354560 \
       "$YR" "$T1ASM" $ld >"$out/$p.elf" 2>"$out/$p.log" && [ -s "$out/$p.elf" ] || {
       echo "  FAIL  the T1 assembler could not assemble spec/$p.sas"; sed 's/^/        /' "$out/$p.log" 2>/dev/null; exit 1; }
   b64=$(base64 < "$out/$p.elf" | tr -d '\n')

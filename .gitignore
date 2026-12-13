@@ -198,3 +198,4 @@ __pycache__/
 # carried forward by `--tree-only` because no tree walk can recompute them, so
 # untracking it would discard the record on every fresh clone.
 /.loop/DASHBOARD.md
+tools/web/emit.elf

@@ -138,7 +138,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 if ! sh tools/cargo-vacuous.sh --has; then
   A=; B=; status_a=0; status_b=0
-  say "VACUOUS: no cargo workspace (no crates/*/Cargo.toml): no binaries exist to compare; native byte-identity = tools/t1-build.sh fixpoint"
+  say "VACUOUS: no cargo workspace (no crate manifest under crates/; tools/cargo-vacuous.sh --has): no binaries exist to compare; native byte-identity = tools/t1-build.sh fixpoint"
 else
 A=$(build_and_hash "$tmp/a")
 status_a=$?

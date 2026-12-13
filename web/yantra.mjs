@@ -235,3 +235,84 @@ export class Yantra {
     };
   }
 }
+
+// ---- L28 wasm export check + request-window DOM bridge (ADR-0075 D2/D3 canonical tree, ADR-0076 D4 window) ----
+const L28_EXPORTS = ["memory", "run", "left", "s_base", "s_len", "s_cap", "s_ovf", "ram_default"];
+export function l28Missing(exports) { return L28_EXPORTS.filter((k) => !(k in exports)); }
+export async function l28Load(bytes) {
+  const mod = await WebAssembly.compile(bytes);
+  if (WebAssembly.Module.imports(mod).length) throw new Error("L28: module has imports");
+  const inst = await WebAssembly.instantiate(mod, {}), miss = l28Missing(inst.exports);
+  if (miss.length) throw new Error("L28: missing exports " + miss.join(" "));
+  return inst.exports;
+}
+// Window words at `win` (LE u32): +0 cmd(1=RENDER) +4 status +8 nnodes +32 node table of 8 words
+// (kind parent depth text_ptr text_len props_ptr props_len flags). T = {ELEMENTS, STYLE, ATTRS, VALUES, EVENTS, quote}.
+export function l28WindowTree(mem, win, T) {
+  const buf = mem.buffer || mem, dv = new DataView(buf), u8 = new Uint8Array(buf), W = (o) => dv.getUint32(win + o, true);
+  if (win + 32 > buf.byteLength) throw new Error("L28: window out of memory");
+  if (W(0) !== 1) throw new Error("L28: window cmd not RENDER");
+  if (W(4) !== 0) throw new Error("L28: guest status " + W(4));
+  const n = W(8);
+  if (win + 32 + n * 32 > buf.byteLength) throw new Error("L28: window node table overrun");
+  const td = new TextDecoder("utf-8", { fatal: true });
+  const str = (p, l) => { if (p + l > buf.byteLength) throw new Error("L28: window string overrun"); try { return td.decode(u8.subarray(p, p + l)); } catch (e) { throw new Error("L28: bad utf-8"); } };
+  const unq = (s) => { if (s.length < 2 || s[0] !== '"' || s[s.length - 1] !== '"') throw new Error("L28: bad quoted"); return s.slice(1, -1).replace(/\\(["\\nrt]|x[0-9A-F]{2})/g, (_, e) => e[0] === "x" ? String.fromCharCode(parseInt(e.slice(1), 16)) : e === "n" ? "\n" : e === "r" ? "\r" : e === "t" ? "\t" : e); };
+  const attrKeys = Object.keys(T.ATTRS), stack = [];
+  let root = null;
+  for (let i = 0; i < n; i++) {
+    const f = []; for (let k = 0; k < 8; k++) f.push(dv.getUint32(win + 32 + (i * 8 + k) * 4, true));
+    const [kind, parent, depth, tp, tl, pp, pl] = f;
+    if (kind > T.ELEMENTS.length) throw new Error("L28: bad kind " + kind);
+    if (depth > stack.length || (i === 0) !== (parent === 0xFFFFFFFF) || (i > 0 && parent >= i)) throw new Error("L28: bad structure");
+    stack.length = depth;
+    const nd = { kind, children: [] };
+    if (kind === 0) nd.text = str(tp, tl);
+    else {
+      nd.attrs = {}; nd.styles = {}; nd.binds = {};
+      for (const ln of pl ? str(pp, pl).split("\n") : []) {
+        const s = ln[0], e = ln.indexOf("=", 1), k = ln.slice(1, e), v = ln.slice(e + 1);
+        if (e < 0) throw new Error("L28: bad prop");
+        if (s === "@") { if (!attrKeys.includes(k)) throw new Error("L28: attr " + k); nd.attrs[k] = unq(v); }
+        else if (s === "~") { if (!T.STYLE.some((p) => p[0] === k)) throw new Error("L28: style " + k); if (!/^-?\d+$/.test(v) && !(v in T.VALUES)) throw new Error("L28: value " + v); nd.styles[k] = v; }
+        else if (s === "!") { if (!T.EVENTS.includes(k)) throw new Error("L28: event " + k); nd.binds[k] = v; }
+        else throw new Error("L28: prop sigil");
+      }
+    }
+    if (depth === 0) { if (i) throw new Error("L28: two roots"); root = nd; }
+    else { const par = stack[depth - 1]; if (par.kind === 0) throw new Error("L28: text has child"); par.children.push(nd); }
+    stack[depth] = nd;
+  }
+  if (!root || root.kind === 0) throw new Error("L28: no root element");
+  (function norm(x) { const out = []; for (const c of x.children) { if (c.kind === 0) { if (!c.text) continue; const l = out[out.length - 1]; if (l && l.kind === 0) { l.text += c.text; continue; } } else norm(c); out.push(c); } x.children = out; })(root);
+  const lines = []; let num = 0;
+  (function pr(x, d) {
+    const ind = "  ".repeat(d), id = "#" + num++;
+    if (x.kind === 0) lines.push(ind + id + " पाठः " + T.quote(x.text));
+    else {
+      const name = T.ELEMENTS[x.kind - 1][0], p = [ind + id + " " + name];
+      if (name === "निवेशनम्" && !("मूल्यम्" in x.attrs)) x.attrs["मूल्यम्"] = "";
+      for (const k of attrKeys) if (k in x.attrs) p.push(k + "=" + T.quote(x.attrs[k]));
+      for (const s of T.STYLE) if (s[0] in x.styles) p.push("~" + s[0] + "=" + x.styles[s[0]]);
+      for (const k of T.EVENTS) if (k in x.binds) p.push("!" + k + "=" + x.binds[k]);
+      lines.push(p.join(" "));
+    }
+    x.children.forEach((c) => pr(c, d + 1));
+  })(root, 0);
+  return lines.join("\n") + "\n";
+}
+export function l28Transcript(frames, eventLines) {
+  if (frames.length !== eventLines.length + 1) throw new Error("L28: frames/events mismatch");
+  let out = "दृश्यवृक्षः 1\n@ 0\n" + frames[0];
+  eventLines.forEach((e, i) => { out += "@ " + (i + 1) + " " + e + "\n" + frames[i + 1]; });
+  return out;
+}
+// Guest shape for sasweb-runtime start(): snapshot() -> ArrayBuffer of L28 memory after the guest ran; send(kind,node,bytes) delivers an event.
+export function l28Guest({ snapshot, win, send }) {
+  let mem = { buffer: new ArrayBuffer(0) };
+  return {
+    get memory() { return mem; }, win,
+    init() { send(0, 0, new Uint8Array(0)); mem = { buffer: snapshot() }; },
+    event(kind, node, ptr, len) { const b = len ? new Uint8Array(mem.buffer, ptr, len).slice() : new Uint8Array(0); send(kind, node, b); mem = { buffer: snapshot() }; },
+  };
+}

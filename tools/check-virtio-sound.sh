@@ -105,7 +105,7 @@ assemble() {  # $1 = link address, $2 = output elf
     root=$(CDPATH= cd -- "$here/.." && pwd)
     asm_rc=0
     out=$("$root/tools/sadhana-native.sh" --स्थान "$1" "$prog" "$2" 2>&1) || asm_rc=$?
-    [ "$asm_rc" -eq 77 ] && { echo "  SKIP  no native assembler image (exit 77)"; exit 77; }
+    case "$asm_rc" in 77) echo "  SKIP  no native assembler image (exit 77)"; exit 77;; esac
     [ "$asm_rc" -eq 0 ] || {
         echo "  FAIL  the program does not assemble at $1:"
         echo "$out" | sed 's/^/          /'

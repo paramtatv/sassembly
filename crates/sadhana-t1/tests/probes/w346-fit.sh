@@ -24,7 +24,7 @@
 set -u
 R=${1:?repo root}; O=${2:?out dir}; mkdir -p "$O"
 H="$R/target/release/t1_image"
-gen() { # gen <shape one|split> <N> <file>   (POSIX awk; was python3)
+gen() { # gen <shape one|split> <N> <file>   (POSIX awk)
   case $2 in ''|*[!0-9]*) echo "w346-fit: bad N '$2'" >&2; return 2;; esac
   LC_ALL=C awk -v shape="$1" -v N="$2" 'BEGIN {
     split("० १ २ ३ ४ ५ ६ ७ ८ ९", D, " ")

@@ -9,9 +9,10 @@ set -e
 H=$(cd "$(dirname "$0")" && pwd)
 R=$(cd "$H/../../.." && pwd)
 OUT=${1:-${TMPDIR:-/tmp}/sadhana.wasm}
+mkdir -p "$(dirname "$OUT")"   # builder owns its output dir (fresh tree has no target/native-wasm)
 ANUVADA_RUN=${ANUVADA_RUN:-"bash $H/anuvada-run.sh"}
 ZEROIMP_RUN=${ZEROIMP_RUN:-"bash $R/tools/native-spike/t1/authoring/zeroimp.sh"}
-command -v node >/dev/null 2>&1 || { echo "build-sadhana: SKIPPED: node absent" >&2; exit 77; }
+command -v node >/dev/null 2>&1 || { echo "build-sadhana: SKIPPED: node absent" >&2; exit 77; } # R15-JUST: node absent: host tool, not an oracle
 REV=$(cd "$R" && sh tools/src-rev.sh --t1-assembler 2>/dev/null) || REV=unknown
 W=$(mktemp -d "${TMPDIR:-/tmp}/sadhana-wasm.XXXXXX")
 bash "$R/tools/t1-build.sh" --entry पाठसेतुः मुख्यम् -o "$W/as.elf" "$R"/crates/sadhana-t1/src/*.t1 "$R/spec/entry/assemble.t1"

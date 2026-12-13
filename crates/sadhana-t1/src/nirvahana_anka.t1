@@ -18,7 +18,7 @@
 सार्वजनिक चरः अङ्कदोषः ॱॱ न६४ भवति ० ।
 
 ॰ nirvahana.rs: DIVISION_BY_ZERO 0x35e, OVERFLOW 0x35c, read-out-of-bounds 0x355,
-॰ OUT_OF_BOUNDS_WRITE 0x35d, MAX_RUN_ENTRIES 2^25.
+॰ OUT_OF_BOUNDS_WRITE 0x35d, MAX_RUN_ENTRIES 2^30 (ir.t1 खण्डप्रविष्टिसीमा).
 सार्वजनिक वृत्तिः अङ्कशून्यदोषः ददाति न६४ आदि
     प्रत्यागमनम् ८६२ ।
 इति
@@ -32,7 +32,7 @@
     प्रत्यागमनम् ८६१ ।
 इति
 सार्वजनिक वृत्तिः अङ्कसीमा ददाति न६४ आदि
-    प्रत्यागमनम् ३३५५४४३२ ।
+    प्रत्यागमनम् १०७३७४१८२४ ।
 इति
 
 ॰ the top bit of a word.

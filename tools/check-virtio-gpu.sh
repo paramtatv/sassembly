@@ -166,7 +166,7 @@ pixels() {
 assemble() {
     rc=0
     "$root/tools/sadhana-native.sh" --स्थान "$1" "$prog" "$2" >/dev/null || rc=$?
-    [ "$rc" -eq 77 ] && { echo "  SKIP  no native assembler image (exit 77)"; exit 77; }
+    case "$rc" in 77) echo "  SKIP  no native assembler image (exit 77)"; exit 77;; esac
     [ "$rc" -eq 0 ] || exit "$rc"
 }
 

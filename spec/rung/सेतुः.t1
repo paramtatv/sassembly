@@ -16,7 +16,7 @@
 ॰
 ॰ MEASURED 2026-09-21, AND THE RUNG CANNOT YET BE WRITTEN — FOUR RUNS, TWO OF
 ॰ THEM CONTROLS, AND THE CONTROLS ARE WHAT MAKE IT A FINDING RATHER THAN A
-॰ COMPLAINT. All on tree `8c444afa`, release, via `tools/t1-image.sh
+॰ COMPLAINT. All on tree `8c444afa`, release, via `retired t1-image.sh
 ॰ --compiler crates/sadhana-t1/src` and `t1_boot`:
 ॰
 ॰   1  THE PAIR        --entry सेतुः मुख्य  पारम्.t1 सेतुः.t1
@@ -101,7 +101,7 @@
 ॰                       -> `object: पारम् text 1877 object 960 records false`.
 ॰                          The callee compiles through the same path; nothing
 ॰                          had ever asked.
-॰   b  THE PAIR         `t1-image.sh --compiler crates/sadhana-t1/src
+॰   b  THE PAIR         `retired t1-image.sh --compiler crates/sadhana-t1/src
 ॰                        --entry सेतुः मुख्य  पारम्.t1 सेतुः.t1`
 ॰                       -> `0 source(s) failed to compile, 3 object(s) linked`,
 ॰                          45,368,677 steps, 65,832 octets of ELF. This is run 1

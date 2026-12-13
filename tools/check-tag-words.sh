@@ -18,6 +18,9 @@ counts() {
         for (i = 1; i <= 6; i++) { s = $0; c[i] = gsub(p[i], "", s) }
         print c[1], c[2], c[3], c[4], c[5], c[6] }'
 }
+# noted IMAGE: 0 when the image carries an ADR-0067 "SANSOS" note name (it locates its slots by note, so tag words
+# in program text and the note descriptor itself are legitimate and the count rule does not apply)
+noted() { od -An -v -tx1 "$1" | tr -d '\n' | tr -s ' ' | grep -q ' 53 41 4e 53 4f 53 00 00'; }
 scan() {
     bad=0; interp=0
     if [ "${1:-}" = "--interp" ]; then interp=1; shift; fi
@@ -28,6 +31,8 @@ scan() {
         if [ $interp = 1 ]; then
             [ "$a" -eq 0 ] || { echo "FAIL tag-words $p: SASARGV occurs $a times (must be absent in an interpreter)"; over=$((over + 1)); }
             [ "$b" -eq 0 ] || { echo "FAIL tag-words $p: SASARGC occurs $b times (must be absent in an interpreter)"; over=$((over + 1)); }
+        elif noted "$p"; then
+            echo "PASS tag-words $p: ADR-0067 note present, count rule not applied (SASARGV=$a SASARGC=$b SASINPUT=$i SASINAME=$n SASTRACE=$t SASEVENT=$e)"; continue
         else
             for kv in SASARGV=$a SASARGC=$b SASINPUT=$i SASINAME=$n SASTRACE=$t SASEVENT=$e; do
                 [ "${kv#*=}" -le 1 ] || { echo "FAIL tag-words $p: ${kv%=*} occurs ${kv#*=} times (must be at most once)"; over=$((over + 1)); }
@@ -46,7 +51,9 @@ cp "$T/good" "$T/bad"; printf 'zz SASARGV\000' >> "$T/bad"
 scan "$T/good" > /dev/null || { echo "FAIL tag-words self-test: a clean image was refused"; exit 1; }
 scan "$T/bad" > /dev/null && { echo "FAIL tag-words self-test: a doubled SASARGV was accepted"; exit 1; }
 scan --interp "$T/good" > /dev/null && { echo "FAIL tag-words self-test: --interp accepted a held SASARGV"; exit 1; }
-echo "PASS tag-words self-test: clean image accepted, doubled tag refused"
+cp "$T/bad" "$T/note"; printf 'SANSOS\000\000' >> "$T/note"
+scan "$T/note" > /dev/null || { echo "FAIL tag-words self-test: a noted image with a repeated tag was refused"; exit 1; }
+echo "PASS tag-words self-test: clean image accepted, doubled tag refused, noted image exempt"
 n=0; set --
 for f in $(cd "$R" && git ls-files '*.elf' 2> /dev/null); do [ -f "$R/$f" ] && set -- "$@" "$R/$f" && n=$((n + 1)); done
 [ "$n" -eq 0 ] && { echo "PASS tag-words: no committed .elf image"; exit 0; }
