@@ -106,7 +106,7 @@ table.perf th{color:var(--ink-2);border-bottom-color:var(--rule-2)}
 <ul>
 <li>Sassembly beats CPython on every algorithm, by 2.4–4.8×, with no JIT and no runtime library.</li>
 <li>C and Rust are faster: C by 2.5× on selection sort up to 26× on insertion sort, Rust by 2.7× up to 28×. The widest gap is insertion sort's tight shifting loop, which LLVM optimises hard. Sassembly code is compiled for RISC-V and then translated, with no LLVM.</li>
-<li>Every Sassembly array access is bounds-checked: an index past the end halts with a named refusal (<code>0x355</code> read, <code>0x35d</code> write) instead of corrupting memory.</li>
+<li>Sassembly's <em>checked</em> operators (<code>अष्टकॱसुरक्षितयोगः</code> and its siblings) halt with a named refusal instead of an opaque fault: <code>0x355</code> for an out-of-bounds read, <code>0x35d</code> for an out-of-bounds write. The sort programs measured here use the plain operators.</li>
 <li>These results agree with the four-workload comparison on the <a href="perf.html">performance page</a>.</li>
 </ul>
 
