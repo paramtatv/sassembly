@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="sa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>प्रयोगक्षेत्रम् — संस्कृतयन्त्रम्</title>
+<meta name="description" content="विचारके एव संस्कृतयन्त्रं लिख, सङ्केतय, चालय — साधनं यन्त्रं च wasm-रूपेण, सेवकं विना।">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Tiro+Devanagari+Sanskrit&family=Tiro+Devanagari+Hindi&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
+<script src="assets/i18n.js"></script>
+<script>
+// Strings for the T1 (.t1) controls, added to the page's dictionary before it is applied.
+(function () {
+  var add = {
+    sa: { 'pg.entry': 'प्रवेशः', 't1.loading': 'सङ्कलकः भ्रियते…', 't1.ready': 'सङ्कलकः सज्जः',
+          't1.compiling': 'सङ्कलनम्…', 't1.refused': 'सङ्कलनं निषिद्धम्', 't1.failed': 'सङ्कलकः न भ्रियते',
+          't1.built': 'सङ्कलितम्', 'pg.default': 'मूलप्रवेशः' },
+    en: { 'pg.entry': 'Entry', 't1.loading': 'loading the compiler…', 't1.ready': 'compiler ready',
+          't1.compiling': 'compiling…', 't1.refused': 'the compiler refused', 't1.failed': 'the compiler did not load',
+          't1.built': 'compiled', 'pg.default': 'default entry' },
+    hi: { 'pg.entry': 'प्रवेश', 't1.loading': 'कम्पाइलर लोड हो रहा है…', 't1.ready': 'कम्पाइलर तैयार',
+          't1.compiling': 'कम्पाइल हो रहा है…', 't1.refused': 'कम्पाइलर ने अस्वीकार किया', 't1.failed': 'कम्पाइलर लोड नहीं हुआ',
+          't1.built': 'कम्पाइल हुआ', 'pg.default': 'मूल प्रवेश' }
+  };
+  var D = window.SassemblyLang && window.SassemblyLang.dict;
+  if (!D) { return; }
+  for (var l in add) { if (D[l]) { for (var k in add[l]) { D[l][k] = add[l][k]; } } }
+})();
+</script>
+</head>
+<body data-i18n-title="pg.title">
+<header class="masthead">
+  <div class="wrap masthead__in">
+    <a class="brand" href="index.html">
+      <span class="brand__deva">संस्कृतयन्त्रम्</span>
+      <span class="brand__latin">Sassembly</span>
+    </a>
+    <span class="mark" aria-hidden="true">॥</span>
+    <nav class="nav" aria-label="मुख्यम्">
+      <a href="learn.html" data-i18n="nav.learn">अध्ययनम्</a>
+      <a href="reference.html" data-i18n="nav.reference">सन्दर्भः</a>
+      <a href="playground.html" aria-current="page" data-i18n="nav.playground">प्रयोगक्षेत्रम्</a>
+      <a href="press.html" data-i18n="nav.press">वार्ताविभागः</a>
+      <a href="downloads.html" data-i18n="nav.downloads">अवतरणम्</a>
+    </nav>
+    <label class="sr-only" for="lang" data-i18n="lang.label">भाषा</label>
+    <select class="langpick" id="lang">
+      <option value="sa">संस्कृतम्</option>
+      <option value="en">English</option>
+      <option value="hi">हिन्दी</option>
+    </select>
+    <button class="themetoggle" type="button" aria-pressed="false" aria-label="Switch to dark theme">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a class="btn btn--sm" href="downloads.html" data-i18n="nav.cta">साधनशृङ्खलां प्राप्नुहि</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="section--tight" style="display: flex; flex-direction: column; gap: 18px;">
+    <p class="eyebrow" data-i18n="pg.eyebrow">प्रयोगक्षेत्रम्</p>
+    <div class="section__head" style="margin-bottom: 0;">
+      <h1 style="font-size: clamp(28px, 3.6vw, 42px);" data-i18n="pg.h1">सम्पूर्णां शृङ्खलां विचारके चालय</h1>
+      <span class="mark" aria-hidden="true">॥</span>
+      <span class="section__note" data-i18n="pg.note">तान्येव पञ्च अवस्थानि यानि साधनं स्वयन्त्रे चालयति</span>
+    </div>
+
+    <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+      <div class="stages" role="list" aria-label="अवस्थानि">
+        <span class="stage stage--done" role="listitem">पदविभागः</span>
+        <span class="stage stage--done" role="listitem">सङ्केतनम्</span>
+        <span class="stage stage--done" role="listitem">संयोजनम्</span>
+        <span class="stage stage--done" role="listitem">चालनम्</span>
+      </div>
+      <span style="font-size: 13px; color: var(--ink-3);" id="status" data-i18n="pg.loading">यन्त्रं भ्रियते…</span>
+      <span class="foot__spacer"></span>
+      <div class="tabs" role="tablist" aria-label="T0 / T1" style="align-self: flex-end;">
+        <button class="tab" role="tab" id="kind-t0" aria-selected="true" type="button" title="T0 — Sassembly assembly">T0 · .sas</button>
+        <button class="tab" role="tab" id="kind-t1" aria-selected="false" type="button" title="T1 — the Sassembly systems language">T1 · .t1</button>
+      </div>
+      <label for="entry" style="font-size: 14px; color: var(--ink-3);" data-i18n="pg.entry" id="entry-label" hidden>प्रवेशः</label>
+      <input class="select" id="entry" type="text" spellcheck="false" hidden style="width: 12em;" aria-describedby="entry-label">
+      <label for="sample" style="font-size: 14px; color: var(--ink-3);" data-i18n="pg.sample">उदाहरणम्</label>
+      <select class="langpick" id="sample"></select>
+      <button class="btn btn--solid btn--sm" id="run" type="button" disabled data-i18n="pg.run">चालय ▸</button>
+    </div>
+  </section>
+
+  <section class="pg" aria-label="सम्पादकः निर्गमश्च">
+
+    <div class="pane" style="display: flex; flex-direction: column;">
+      <div class="pane__bar"><span class="deva" id="fname">namaste.sas</span><span data-i18n="pg.editable">सम्पाद्यम्</span></div>
+      <label class="sr-only" for="src">संस्कृतयन्त्रमूलम्</label>
+      <textarea class="pg__editor" id="src" spellcheck="false"></textarea>
+    </div>
+
+    <div style="display: flex; flex-direction: column;">
+      <div class="tabs" role="tablist" aria-label="निर्गमः">
+        <button class="tab" role="tab" id="tab-run" aria-selected="true" aria-controls="p-run" type="button" data-i18n="pg.tab3">चालनम्</button>
+        <button class="tab" role="tab" id="tab-oct" aria-selected="false" aria-controls="p-oct" type="button" data-i18n="pg.tab2">अष्टकानि</button>
+        <button class="tab" role="tab" id="tab-asm" aria-selected="false" aria-controls="p-asm" type="button" data-i18n="pg.tab1">विवरणम्</button>
+      </div>
+      <div class="panel" id="p-run" role="tabpanel" aria-labelledby="tab-run">
+<pre class="code-mono" style="background: transparent;" id="o-run"></pre>
+      </div>
+      <div class="panel" id="p-oct" role="tabpanel" aria-labelledby="tab-oct" hidden>
+<pre class="code-mono" style="background: transparent;" id="o-oct"></pre>
+      </div>
+      <div class="panel" id="p-asm" role="tabpanel" aria-labelledby="tab-asm" hidden>
+<pre class="code-mono" style="background: transparent;" id="o-asm"></pre>
+      </div>
+    </div>
+
+  </section>
+
+  <section class="section--tight">
+    <div class="grid grid--3">
+      <article class="card">
+        <h3 data-i18n="pg.c1.h">किमपि न गुप्तम्</h3>
+        <p data-i18n="pg.c1.b">संयोजनपटलं यत् सङ्केतकेन उत्सृष्टं तदेव, न सुन्दरीकृतम् अनुमानम्। अष्टकपटलं तदेव वस्तु यत् संयोजकः प्राप्नोति।</p>
+      </article>
+      <article class="card">
+        <h3 data-i18n="pg.c2.h">यन्त्रं लघु</h3>
+        <p data-i18n="pg.c2.b">यन्त्रम् इति RV64 प्रतिमानं यत् साधनेन सह आयाति। तत् आवृत्तीः विराममूल्यं च वदति, अतः कार्यक्रमस्य उत्तरं परीक्ष्या सङ्ख्या।</p>
+      </article>
+      <article class="card">
+        <h3 data-i18n="pg.c3.h">सैव शृङ्खला, तव यन्त्रे</h3>
+        <p data-i18n="pg.c3.b">एतानि पञ्च अवस्थानि तान्येव यानि स्थापितं साधनं चालयति। अत्र किमपि केवलविचारकमार्गो नास्ति।</p>
+      </article>
+    </div>
+  </section>
+
+</main>
+
+<script type="module">
+// The page assembles (T0, .sas) or compiles (T1, .t1) what you typed and executes it.
+// Three wasm modules: `sadhana` turns Devanagari assembly into an ELF; the v1.2.2 Stage 1
+// compiler (the release's own image, translated to wasm32 by the release's translator) turns
+// .t1 into an ELF; `yantra` is an RV64 machine that runs either. The assembler and the machine
+// take an EMPTY import object; the compiler's three imports (write, finish, deadline) are
+// supplied by assets/t1.mjs. No syscalls, no network: every byte comes from this folder.
+import { loadSadhana, Sadhana } from './assets/sadhana.mjs';
+import { load as loadYantra }  from './assets/yantra.mjs';
+import { SAMPLES }             from './assets/samples.mjs';
+import { T1_SAMPLES }          from './assets/t1-samples.mjs';
+import { loadStage1, buildT1, moduleName, runHalt, RUN_RAM, RUN_STEPS, DEFAULT_ROUTINE } from './assets/t1.mjs';
+
+const STAGE1_URL = 'assets/stage1-v1.2.2.wasm';
+const $ = (id) => document.getElementById(id);
+// The page's own dictionary (assets/i18n.js), in the language the reader chose.
+const L = (k) => {
+  const S = window.SassemblyLang, lang = document.documentElement.lang;
+  return (S && ((S.dict[lang] || {})[k] ?? S.dict[S.fallback][k])) || k;
+};
+const tabs = [['tab-run', 'p-run'], ['tab-oct', 'p-oct'], ['tab-asm', 'p-asm']]
+  .map(([t, p]) => ({ t: $(t), p: $(p) }));
+const show = (i) => tabs.forEach((x, j) => {
+  x.t.setAttribute('aria-selected', j === i ? 'true' : 'false');
+  x.p.hidden = j !== i;
+});
+tabs.forEach((x, i) => x.t.addEventListener('click', () => show(i)));
+
+// ॥ T0 OR T1 ॥ The switch picks the sample list and the tool. A source whose first line is a
+// `मण्डलम्` line is .t1 and a pasted one switches the page over; the switch can still be set by hand.
+let kind = 't0';
+const list = () => (kind === 't1' ? T1_SAMPLES : SAMPLES);
+function fill() {
+  $('sample').textContent = '';
+  list().forEach((s, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = s.deva;
+    $('sample').append(o);
+  });
+}
+const pick = (i) => {
+  const s = list()[i];
+  $('src').value = s.source;
+  $('fname').textContent = s.file;
+  $('entry').value = s.entry ? s.entry.join(' ') : '';
+  entryHint();
+};
+function entryHint() {
+  const file = $('fname').textContent;
+  $('entry').placeholder = moduleName($('src').value, file) + ' ' + DEFAULT_ROUTINE + '  (' + L('pg.default') + ')';
+}
+function setKind(k, { keepSource = false } = {}) {
+  kind = k;
+  $('kind-t0').setAttribute('aria-selected', k === 't0' ? 'true' : 'false');
+  $('kind-t1').setAttribute('aria-selected', k === 't1' ? 'true' : 'false');
+  $('entry').hidden = $('entry-label').hidden = k !== 't1';
+  fill();
+  if (!keepSource) pick(0);
+  if (k === 't1') ensureStage1(); else setStatus();
+}
+$('kind-t0').addEventListener('click', () => kind !== 't0' && setKind('t0'));
+$('kind-t1').addEventListener('click', () => kind !== 't1' && setKind('t1'));
+$('sample').addEventListener('change', (e) => pick(Number(e.target.value)));
+$('src').addEventListener('input', () => {
+  const t1ish = /^मण्डलम्[ \t]/.test($('src').value);
+  if (t1ish && kind === 't0') { setKind('t1', { keepSource: true }); $('fname').textContent = 'program.t1'; }
+  if (kind === 't1') entryHint();
+});
+fill();
+pick(0);
+
+// Sixteen octets a row, addressed, the way a debugger prints them. Capped because a
+// 6 KB application would otherwise push everything else off the panel.
+function hex(bytes, limit = 512) {
+  const rows = [];
+  const n = Math.min(bytes.length, limit);
+  for (let i = 0; i < n; i += 16) {
+    const cells = [];
+    for (let j = i; j < Math.min(i + 16, n); j++) {
+      cells.push(bytes[j].toString(16).padStart(2, '0'));
+    }
+    rows.push(i.toString(16).padStart(4, '0') + '  ' + cells.join(' '));
+  }
+  if (bytes.length > limit) rows.push('…  ' + (bytes.length - limit) + ' more octets');
+  return rows.join('\n');
+}
+
+const timings = { pageStart: performance.now() };
+window.__playground = timings;   // read by the page's own tests; nothing else uses it
+let sadhana, yantra, machinesOk = false;
+try {
+  [sadhana, yantra] = await Promise.all([
+    fetch('assets/sadhana_wasm.wasm').then((r) => r.arrayBuffer()).then(loadSadhana),
+    fetch('assets/yantra_wasm.wasm').then((r) => r.arrayBuffer()).then(loadYantra),
+  ]);
+  machinesOk = true;
+  timings.machinesReady = performance.now();
+} catch (e) {
+  // Say which half failed and why. A page that silently leaves the button dead
+  // teaches the reader that the demo is decoration.
+  $('status').textContent = 'यन्त्रं न भ्रियते — ' + e;
+  $('o-run').textContent = 'The wasm modules did not load:\n\n' + e + '\n\n'
+    + 'They are served from assets/ beside this page; a file:// open will not fetch them.';
+}
+
+// ॥ THE COMPILER IS FETCHED ONLY WHEN T1 IS CHOSEN ॥ It is 25 MB of wasm (about 4.8 MB
+// gzipped); a reader who stays with .sas never downloads it.
+let stage1 = null, stage1Err = null, stage1Loading = null;
+function ensureStage1() {
+  if (stage1 || stage1Loading) { setStatus(); return stage1Loading; }
+  const t0 = performance.now();
+  stage1Loading = fetch(STAGE1_URL)
+    .then((r) => { if (!r.ok) throw new Error(STAGE1_URL + ': HTTP ' + r.status); return loadStage1(r); })
+    .then((m) => { stage1 = m; timings.stage1LoadMs = performance.now() - t0; })
+    .catch((e) => { stage1Err = e; })
+    .finally(setStatus);
+  setStatus();
+  return stage1Loading;
+}
+function setStatus() {
+  if (!machinesOk) return;
+  if (kind === 't0') { $('status').textContent = 'यन्त्रं सज्जम्'; $('run').disabled = false; return; }
+  if (stage1Err) {
+    $('status').textContent = L('t1.failed') + ' — ' + stage1Err.message;
+    $('run').disabled = true;
+    return;
+  }
+  $('status').textContent = stage1 ? L('t1.ready') + ' · v1.2.2' : L('t1.loading');
+  $('run').disabled = !stage1;
+}
+setStatus();
+
+function goSas() {
+  const sample = SAMPLES[Number($('sample').value)];
+  const hosted = sample.mode === 'host';
+  const started = performance.now();
+  // An application is linked at 0x2000_0000 and a bare-metal proof at the reset
+  // vector. Assembling an application at the proof's address produces an ELF that
+  // assembles cleanly and that the LOADER then refuses, one stage later, with a
+  // message about superpages — which reads as a bug in the program rather than in
+  // how it was linked. Choosing here is what keeps that refusal from ever arriving.
+  const a = sadhana.assemble($('src').value, hosted ? Sadhana.APP_LOAD : Sadhana.BARE_METAL);
+
+  if (!a.ok) {
+    // The assembler's own diagnostics, unchanged, each naming a line and a byte.
+    // This is the refusal the language is built around and it is the most useful
+    // thing the page can show; a generic "failed" would throw the lesson away.
+    $('status').textContent = 'सङ्केतनं निषिद्धम्';
+    $('o-run').textContent = a.error.trimEnd();
+    $('o-oct').textContent = '—';
+    $('o-asm').textContent = 'The assembler refused, so there are no octets to show.';
+    show(0);
+    return;
+  }
+
+  // A proof runs on bare metal and its UART is `out`; an application is placed by a
+  // loader, never leaves U-mode, and writes to the SURFACE it was handed — its UART
+  // stays empty because an application cannot address a device. Merging the two
+  // fields would report the opposite of what the ABI guarantees, so they are read
+  // separately and the one that belongs to this mode is shown.
+  const r = hosted ? yantra.host(a.elf) : yantra.run(a.elf);
+  const ms = (performance.now() - started).toFixed(0);
+  const wrote = hosted ? r.surface : r.out;
+
+  $('status').textContent = a.elf.length + ' अष्टकानि · ' + ms + ' ms';
+  $('o-run').textContent =
+    'यन्त्रम् — RV64 · ' + (hosted ? 'अतिथिः (U-mode)' : 'धातुमात्रम् (S-mode)') + '\n\n'
+    + '  ' + r.halt + '\n'
+    + '  code      ' + r.code + '\n\n'
+    + (wrote ? wrote : '(this program wrote nothing)');
+  $('o-oct').textContent = hex(a.elf);
+  $('o-asm').textContent =
+    'assembled  ' + a.elf.length + ' octets at 0x'
+    + (hosted ? Sadhana.APP_LOAD : Sadhana.BARE_METAL).toString(16) + '\n'
+    + 'elf magic  ' + [...a.elf.slice(0, 4)].map((b) => b.toString(16).padStart(2, '0')).join(' ') + '\n'
+    + 'mode       ' + (hosted ? 'hosted application — yantra.host()' : 'bare metal — yantra.run()') + '\n'
+    + 'took       ' + ms + ' ms, in this tab\n\n'
+    + 'The editor holds ' + sample.file + ' from spec/ in the Sassembly repository.\n'
+    + 'This is T0, Sassembly ASSEMBLY. Switch to T1 above to compile the .t1 systems\n'
+    + 'language with the v1.2.2 Stage 1 compiler, in this tab.';
+  show(0);
+}
+
+const fmt = (n) => n.toLocaleString('en-US');
+
+// ॥ T1 ॥ What `sassembly-build [--entry M R] -o p.elf p.t1 && sassembly-run p.elf` does, in this
+// tab: Stage 1 builds the image (or refuses, naming a module, a line and a reason), and the
+// machine runs it with 20 MiB of RAM and a ceiling of 1,000,000 steps.
+async function goT1() {
+  const text = $('src').value, file = $('fname').textContent.endsWith('.t1') ? $('fname').textContent : 'program.t1';
+  const e = $('entry').value.trim();
+  let entry = null;
+  if (e) {
+    const parts = e.split(/\s+/);
+    if (parts.length !== 2) {
+      $('status').textContent = L('t1.refused');
+      $('o-run').textContent = 'sassembly-build: REFUSED - the entry is "MODULE ROUTINE": two names and one space (got "' + e + '")';
+      show(0);
+      return;
+    }
+    entry = { module: parts[0], routine: parts[1] };
+  }
+  $('run').disabled = true;
+  $('status').textContent = L('t1.compiling');
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the status paint
+  let b;
+  try {
+    b = await buildT1(stage1, [{ file, text }], { entry });
+  } catch (err) {
+    $('status').textContent = L('t1.refused');
+    $('o-run').textContent = 'sassembly-build: REFUSED - ' + err.message;
+    $('o-oct').textContent = '—';
+    $('run').disabled = false;
+    show(0);
+    return;
+  } finally {
+    $('run').disabled = false;
+  }
+  timings.lastBuild = { ms: b.ms, steps: b.steps, ok: b.ok, halt: b.halt, elf: b.elf, sink: b.sink, refusal: b.refusal };
+  const head = 'sassembly-build: entry ' + b.entry + '\n';
+  const compileLine = 'Stage 1 v1.2.2 · ' + Math.round(b.ms) + ' ms · ' + fmt(b.steps) + ' steps';
+
+  if (!b.ok) {
+    // The compiler's refusal record names the module, the line and the reason; it is shown
+    // decoded, then the halt and the refusal exactly as sassembly-build prints them.
+    const f = b.refusal;
+    $('status').textContent = L('t1.refused') + ' · ' + Math.round(b.ms) + ' ms · ' + fmt(b.steps) + ' steps';
+    $('o-run').textContent = head
+      + (f ? '\n  module    ' + (f.module || '—') + '\n  line      ' + f.line + '\n  octet     ' + f.offset
+           + '\n  reason    ' + (f.message || '—') + '\n\n' : '\n')
+      + b.halt + '\n'
+      + 'sassembly-build: REFUSED - ' + b.error + '\n\n'
+      + compileLine;
+    $('o-oct').textContent = b.sink.length ? hex(b.sink) : '—';
+    $('o-asm').textContent = 'The compiler refused, so there is no image. The octets tab holds the\n'
+      + 'compiler\'s own refusal record (it begins e6 e7 ea 04).';
+    show(0);
+    return;
+  }
+
+  const t0 = performance.now();
+  const r = yantra.run(b.elf, { ram: RUN_RAM, budget: RUN_STEPS });
+  const runMs = performance.now() - t0;
+  const h = runHalt(r);
+  timings.lastRun = { ms: runMs, steps: r.steps, exit: h.exit, out: r.out, halt: h.line };
+  $('status').textContent = L('t1.built') + ' · ' + b.elf.length + ' अष्टकानि · ' + Math.round(b.ms) + ' ms · '
+    + fmt(b.steps) + ' steps';
+  $('o-run').textContent = head
+    + 'sassembly-build: wrote program.elf (' + b.elf.length + ' octets) by Stage 1 v1.2.2\n'
+    + compileLine + '\n\n'
+    + 'यन्त्रम् — RV64 · ' + fmt(r.steps ?? 0) + ' steps · ' + runMs.toFixed(1) + ' ms\n'
+    + h.line + '\n'
+    + 'exit status ' + h.exit + '\n\n'
+    + (r.out ? r.out : '(this program wrote nothing)');
+  $('o-oct').textContent = hex(b.elf);
+  $('o-asm').textContent =
+    'compiled   ' + b.elf.length + ' octets, entry ' + b.entry + '\n'
+    + 'elf magic  ' + [...b.elf.slice(0, 4)].map((x) => x.toString(16).padStart(2, '0')).join(' ') + '\n'
+    + 'compiler   Stage 1 v1.2.2 (sassembly-v1.2.2-stage1.elf, sha256 44a90a0b…5d25), as wasm32\n'
+    + 'compile    ' + Math.round(b.ms) + ' ms, ' + fmt(b.steps) + ' steps, ' + b.halt.replace('halt: ', '') + '\n'
+    + 'run        yantra.run(), 20 MiB RAM, ceiling ' + fmt(RUN_STEPS) + ' steps\n\n'
+    + 'The same source with bin/sassembly-build and bin/sassembly-run from the v1.2.2\n'
+    + 'package gives these image octets, this output and this exit status.';
+  show(0);
+}
+
+$('run').addEventListener('click', () => (kind === 't1' ? goT1() : goSas()));
+</script>
+
+<footer class="foot">
+  <div class="wrap foot__in">
+    <span class="foot__deva">संस्कृतयन्त्रम्</span>
+    <span class="foot__spacer" data-i18n="pg.foot">उदाहरणानि साधनेन सह आगतानि सिद्धानि निदर्शनानि।</span>
+    <a href="https://discord.gg/XvYvXR8HAh" rel="noopener" data-i18n="foot.discord">अध्ययनसङ्घः</a>
+    <a href="learn.html" data-i18n="foot.learnsyn">रचनाम् अधीयस्व</a>
+    <a href="reference.html" data-i18n="foot.ref">निर्देशसन्दर्भः</a>
+  </div>
+</footer>
+
+</body>
+</html>
