@@ -11,6 +11,25 @@
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/theme.js"></script>
 <script src="assets/i18n.js"></script>
+<script>
+// Strings for the T1 (.t1) controls, added to the page's dictionary before it is applied.
+(function () {
+  var add = {
+    sa: { 'pg.entry': 'प्रवेशः', 't1.loading': 'सङ्कलकः भ्रियते…', 't1.ready': 'सङ्कलकः सज्जः',
+          't1.compiling': 'सङ्कलनम्…', 't1.refused': 'सङ्कलनं निषिद्धम्', 't1.failed': 'सङ्कलकः न भ्रियते',
+          't1.built': 'सङ्कलितम्', 'pg.default': 'मूलप्रवेशः' },
+    en: { 'pg.entry': 'Entry', 't1.loading': 'loading the compiler…', 't1.ready': 'compiler ready',
+          't1.compiling': 'compiling…', 't1.refused': 'the compiler refused', 't1.failed': 'the compiler did not load',
+          't1.built': 'compiled', 'pg.default': 'default entry' },
+    hi: { 'pg.entry': 'प्रवेश', 't1.loading': 'कम्पाइलर लोड हो रहा है…', 't1.ready': 'कम्पाइलर तैयार',
+          't1.compiling': 'कम्पाइल हो रहा है…', 't1.refused': 'कम्पाइलर ने अस्वीकार किया', 't1.failed': 'कम्पाइलर लोड नहीं हुआ',
+          't1.built': 'कम्पाइल हुआ', 'pg.default': 'मूल प्रवेश' }
+  };
+  var D = window.SassemblyLang && window.SassemblyLang.dict;
+  if (!D) { return; }
+  for (var l in add) { if (D[l]) { for (var k in add[l]) { D[l][k] = add[l][k]; } } }
+})();
+</script>
 </head>
 <body data-i18n-title="pg.title">
 <header class="masthead">
@@ -60,6 +79,12 @@
       </div>
       <span style="font-size: 13px; color: var(--ink-3);" id="status" data-i18n="pg.loading">यन्त्रं भ्रियते…</span>
       <span class="foot__spacer"></span>
+      <div class="tabs" role="tablist" aria-label="T0 / T1" style="align-self: flex-end;">
+        <button class="tab" role="tab" id="kind-t0" aria-selected="true" type="button" title="T0 — Sassembly assembly">T0 · .sas</button>
+        <button class="tab" role="tab" id="kind-t1" aria-selected="false" type="button" title="T1 — the Sassembly systems language">T1 · .t1</button>
+      </div>
+      <label for="entry" style="font-size: 14px; color: var(--ink-3);" data-i18n="pg.entry" id="entry-label" hidden>प्रवेशः</label>
+      <input class="select" id="entry" type="text" spellcheck="false" hidden style="width: 12em;" aria-describedby="entry-label">
       <label for="sample" style="font-size: 14px; color: var(--ink-3);" data-i18n="pg.sample">उदाहरणम्</label>
       <select class="langpick" id="sample"></select>
       <button class="btn btn--solid btn--sm" id="run" type="button" disabled data-i18n="pg.run">चालय ▸</button>
@@ -113,16 +138,25 @@
 </main>
 
 <script type="module">
-// The page assembles what you typed and executes it. Two wasm modules, both built
-// from the crates in this repository: `sadhana` turns Devanagari assembly into an
-// ELF, `yantra` is an RV64 machine that runs it. Neither imports anything from the
-// host — `WebAssembly.instantiate(bytes, {})` takes an EMPTY import object, which
-// is the claim rather than an omission: no syscalls, no clock, no network.
+// The page assembles (T0, .sas) or compiles (T1, .t1) what you typed and executes it.
+// Three wasm modules: `sadhana` turns Devanagari assembly into an ELF; the v1.2.2 Stage 1
+// compiler (the release's own image, translated to wasm32 by the release's translator) turns
+// .t1 into an ELF; `yantra` is an RV64 machine that runs either. The assembler and the machine
+// take an EMPTY import object; the compiler's three imports (write, finish, deadline) are
+// supplied by assets/t1.mjs. No syscalls, no network: every byte comes from this folder.
 import { loadSadhana, Sadhana } from './assets/sadhana.mjs';
 import { load as loadYantra }  from './assets/yantra.mjs';
 import { SAMPLES }             from './assets/samples.mjs';
+import { T1_SAMPLES }          from './assets/t1-samples.mjs';
+import { loadStage1, buildT1, moduleName, runHalt, RUN_RAM, RUN_STEPS, DEFAULT_ROUTINE } from './assets/t1.mjs';
 
+const STAGE1_URL = 'assets/stage1-v1.2.2.wasm';
 const $ = (id) => document.getElementById(id);
+// The page's own dictionary (assets/i18n.js), in the language the reader chose.
+const L = (k) => {
+  const S = window.SassemblyLang, lang = document.documentElement.lang;
+  return (S && ((S.dict[lang] || {})[k] ?? S.dict[S.fallback][k])) || k;
+};
 const tabs = [['tab-run', 'p-run'], ['tab-oct', 'p-oct'], ['tab-asm', 'p-asm']]
   .map(([t, p]) => ({ t: $(t), p: $(p) }));
 const show = (i) => tabs.forEach((x, j) => {
@@ -131,20 +165,49 @@ const show = (i) => tabs.forEach((x, j) => {
 });
 tabs.forEach((x, i) => x.t.addEventListener('click', () => show(i)));
 
-// The sample list is generated from spec/*.sas, so the dropdown cannot name a
-// program the page does not actually hold.
-SAMPLES.forEach((s, i) => {
-  const o = document.createElement('option');
-  o.value = String(i);
-  o.textContent = s.deva;
-  $('sample').append(o);
-});
+// ॥ T0 OR T1 ॥ The switch picks the sample list and the tool. A source whose first line is a
+// `मण्डलम्` line is .t1 and a pasted one switches the page over; the switch can still be set by hand.
+let kind = 't0';
+const list = () => (kind === 't1' ? T1_SAMPLES : SAMPLES);
+function fill() {
+  $('sample').textContent = '';
+  list().forEach((s, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = s.deva;
+    $('sample').append(o);
+  });
+}
 const pick = (i) => {
-  $('src').value = SAMPLES[i].source;
-  $('fname').textContent = SAMPLES[i].file;
+  const s = list()[i];
+  $('src').value = s.source;
+  $('fname').textContent = s.file;
+  $('entry').value = s.entry ? s.entry.join(' ') : '';
+  entryHint();
 };
-pick(0);
+function entryHint() {
+  const file = $('fname').textContent;
+  $('entry').placeholder = moduleName($('src').value, file) + ' ' + DEFAULT_ROUTINE + '  (' + L('pg.default') + ')';
+}
+function setKind(k, { keepSource = false } = {}) {
+  kind = k;
+  $('kind-t0').setAttribute('aria-selected', k === 't0' ? 'true' : 'false');
+  $('kind-t1').setAttribute('aria-selected', k === 't1' ? 'true' : 'false');
+  $('entry').hidden = $('entry-label').hidden = k !== 't1';
+  fill();
+  if (!keepSource) pick(0);
+  if (k === 't1') ensureStage1(); else setStatus();
+}
+$('kind-t0').addEventListener('click', () => kind !== 't0' && setKind('t0'));
+$('kind-t1').addEventListener('click', () => kind !== 't1' && setKind('t1'));
 $('sample').addEventListener('change', (e) => pick(Number(e.target.value)));
+$('src').addEventListener('input', () => {
+  const t1ish = /^मण्डलम्[ \t]/.test($('src').value);
+  if (t1ish && kind === 't0') { setKind('t1', { keepSource: true }); $('fname').textContent = 'program.t1'; }
+  if (kind === 't1') entryHint();
+});
+fill();
+pick(0);
 
 // Sixteen octets a row, addressed, the way a debugger prints them. Capped because a
 // 6 KB application would otherwise push everything else off the panel.
@@ -162,14 +225,16 @@ function hex(bytes, limit = 512) {
   return rows.join('\n');
 }
 
-let sadhana, yantra;
+const timings = { pageStart: performance.now() };
+window.__playground = timings;   // read by the page's own tests; nothing else uses it
+let sadhana, yantra, machinesOk = false;
 try {
   [sadhana, yantra] = await Promise.all([
     fetch('assets/sadhana_wasm.wasm').then((r) => r.arrayBuffer()).then(loadSadhana),
     fetch('assets/yantra_wasm.wasm').then((r) => r.arrayBuffer()).then(loadYantra),
   ]);
-  $('status').textContent = 'यन्त्रं सज्जम्';
-  $('run').disabled = false;
+  machinesOk = true;
+  timings.machinesReady = performance.now();
 } catch (e) {
   // Say which half failed and why. A page that silently leaves the button dead
   // teaches the reader that the demo is decoration.
@@ -178,7 +243,34 @@ try {
     + 'They are served from assets/ beside this page; a file:// open will not fetch them.';
 }
 
-function go() {
+// ॥ THE COMPILER IS FETCHED ONLY WHEN T1 IS CHOSEN ॥ It is 25 MB of wasm (about 4.8 MB
+// gzipped); a reader who stays with .sas never downloads it.
+let stage1 = null, stage1Err = null, stage1Loading = null;
+function ensureStage1() {
+  if (stage1 || stage1Loading) { setStatus(); return stage1Loading; }
+  const t0 = performance.now();
+  stage1Loading = fetch(STAGE1_URL)
+    .then((r) => { if (!r.ok) throw new Error(STAGE1_URL + ': HTTP ' + r.status); return loadStage1(r); })
+    .then((m) => { stage1 = m; timings.stage1LoadMs = performance.now() - t0; })
+    .catch((e) => { stage1Err = e; })
+    .finally(setStatus);
+  setStatus();
+  return stage1Loading;
+}
+function setStatus() {
+  if (!machinesOk) return;
+  if (kind === 't0') { $('status').textContent = 'यन्त्रं सज्जम्'; $('run').disabled = false; return; }
+  if (stage1Err) {
+    $('status').textContent = L('t1.failed') + ' — ' + stage1Err.message;
+    $('run').disabled = true;
+    return;
+  }
+  $('status').textContent = stage1 ? L('t1.ready') + ' · v1.2.2' : L('t1.loading');
+  $('run').disabled = !stage1;
+}
+setStatus();
+
+function goSas() {
   const sample = SAMPLES[Number($('sample').value)];
   const hosted = sample.mode === 'host';
   const started = performance.now();
@@ -224,12 +316,95 @@ function go() {
     + 'mode       ' + (hosted ? 'hosted application — yantra.host()' : 'bare metal — yantra.run()') + '\n'
     + 'took       ' + ms + ' ms, in this tab\n\n'
     + 'The editor holds ' + sample.file + ' from spec/ in the Sassembly repository.\n'
-    + 'This page assembles Sassembly ASSEMBLY. The .t1 systems language that the\n'
-    + 'compiler itself is written in is not compiled here — see learn.html.';
+    + 'This is T0, Sassembly ASSEMBLY. Switch to T1 above to compile the .t1 systems\n'
+    + 'language with the v1.2.2 Stage 1 compiler, in this tab.';
   show(0);
 }
 
-$('run').addEventListener('click', go);
+const fmt = (n) => n.toLocaleString('en-US');
+
+// ॥ T1 ॥ What `sassembly-build [--entry M R] -o p.elf p.t1 && sassembly-run p.elf` does, in this
+// tab: Stage 1 builds the image (or refuses, naming a module, a line and a reason), and the
+// machine runs it with 20 MiB of RAM and a ceiling of 1,000,000 steps.
+async function goT1() {
+  const text = $('src').value, file = $('fname').textContent.endsWith('.t1') ? $('fname').textContent : 'program.t1';
+  const e = $('entry').value.trim();
+  let entry = null;
+  if (e) {
+    const parts = e.split(/\s+/);
+    if (parts.length !== 2) {
+      $('status').textContent = L('t1.refused');
+      $('o-run').textContent = 'sassembly-build: REFUSED - the entry is "MODULE ROUTINE": two names and one space (got "' + e + '")';
+      show(0);
+      return;
+    }
+    entry = { module: parts[0], routine: parts[1] };
+  }
+  $('run').disabled = true;
+  $('status').textContent = L('t1.compiling');
+  await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));   // let the status paint
+  let b;
+  try {
+    b = await buildT1(stage1, [{ file, text }], { entry });
+  } catch (err) {
+    $('status').textContent = L('t1.refused');
+    $('o-run').textContent = 'sassembly-build: REFUSED - ' + err.message;
+    $('o-oct').textContent = '—';
+    $('run').disabled = false;
+    show(0);
+    return;
+  } finally {
+    $('run').disabled = false;
+  }
+  timings.lastBuild = { ms: b.ms, steps: b.steps, ok: b.ok, halt: b.halt, elf: b.elf, sink: b.sink, refusal: b.refusal };
+  const head = 'sassembly-build: entry ' + b.entry + '\n';
+  const compileLine = 'Stage 1 v1.2.2 · ' + Math.round(b.ms) + ' ms · ' + fmt(b.steps) + ' steps';
+
+  if (!b.ok) {
+    // The compiler's refusal record names the module, the line and the reason; it is shown
+    // decoded, then the halt and the refusal exactly as sassembly-build prints them.
+    const f = b.refusal;
+    $('status').textContent = L('t1.refused') + ' · ' + Math.round(b.ms) + ' ms · ' + fmt(b.steps) + ' steps';
+    $('o-run').textContent = head
+      + (f ? '\n  module    ' + (f.module || '—') + '\n  line      ' + f.line + '\n  octet     ' + f.offset
+           + '\n  reason    ' + (f.message || '—') + '\n\n' : '\n')
+      + b.halt + '\n'
+      + 'sassembly-build: REFUSED - ' + b.error + '\n\n'
+      + compileLine;
+    $('o-oct').textContent = b.sink.length ? hex(b.sink) : '—';
+    $('o-asm').textContent = 'The compiler refused, so there is no image. The octets tab holds the\n'
+      + 'compiler\'s own refusal record (it begins e6 e7 ea 04).';
+    show(0);
+    return;
+  }
+
+  const t0 = performance.now();
+  const r = yantra.run(b.elf, { ram: RUN_RAM, budget: RUN_STEPS });
+  const runMs = performance.now() - t0;
+  const h = runHalt(r);
+  timings.lastRun = { ms: runMs, steps: r.steps, exit: h.exit, out: r.out, halt: h.line };
+  $('status').textContent = L('t1.built') + ' · ' + b.elf.length + ' अष्टकानि · ' + Math.round(b.ms) + ' ms · '
+    + fmt(b.steps) + ' steps';
+  $('o-run').textContent = head
+    + 'sassembly-build: wrote program.elf (' + b.elf.length + ' octets) by Stage 1 v1.2.2\n'
+    + compileLine + '\n\n'
+    + 'यन्त्रम् — RV64 · ' + fmt(r.steps ?? 0) + ' steps · ' + runMs.toFixed(1) + ' ms\n'
+    + h.line + '\n'
+    + 'exit status ' + h.exit + '\n\n'
+    + (r.out ? r.out : '(this program wrote nothing)');
+  $('o-oct').textContent = hex(b.elf);
+  $('o-asm').textContent =
+    'compiled   ' + b.elf.length + ' octets, entry ' + b.entry + '\n'
+    + 'elf magic  ' + [...b.elf.slice(0, 4)].map((x) => x.toString(16).padStart(2, '0')).join(' ') + '\n'
+    + 'compiler   Stage 1 v1.2.2 (sassembly-v1.2.2-stage1.elf, sha256 44a90a0b…5d25), as wasm32\n'
+    + 'compile    ' + Math.round(b.ms) + ' ms, ' + fmt(b.steps) + ' steps, ' + b.halt.replace('halt: ', '') + '\n'
+    + 'run        yantra.run(), 20 MiB RAM, ceiling ' + fmt(RUN_STEPS) + ' steps\n\n'
+    + 'The same source with bin/sassembly-build and bin/sassembly-run from the v1.2.2\n'
+    + 'package gives these image octets, this output and this exit status.';
+  show(0);
+}
+
+$('run').addEventListener('click', () => (kind === 't1' ? goT1() : goSas()));
 </script>
 
 <footer class="foot">
