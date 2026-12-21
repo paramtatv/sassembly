@@ -5209,6 +5209,131 @@
     प्रत्यागमनम् ० ।
 इति
 
+॰ ══════════ GAP-RETNUMCALL — THE HEAD/BASE OF A CALL OR ACCESS MUST ROOT AT A NAME ══════════
+॰ `पदसाक्षात्निषेधकिम्` — is the expression at `अभिसूचकाङ्क` a call or a member / index
+॰ / slice access whose head/base does NOT ultimately root at a NAME? That is the ONE
+॰ closed invariant behind every bad form (D1–D9 and anything deeper): a callee, and
+॰ the base of a field / index / slice, must be a place or a routine, and in T1 the
+॰ only root of a place or a routine is a NAME. Anything else at the root — a numeral,
+॰ a string, a boolean, a nil, an operator result (`आरभ्य ७ योगः १ समाप्तम् ॱ क`), a
+॰ negation, a comparison, an aggregate — is no place and no routine, so the access or
+॰ call is meaningless and `ir.t1` would otherwise lower it to a silent `प्रत्यागमनम् ०`
+॰ (a field read against the value as an address, or the `अपूर्णध्रुवम्` / `अनिर्णीताह्वान`
+॰ stub). This asks ONCE, at `अभिव्यञ्जकरचना`'s head, by WALKING `वाम` (the base/callee,
+॰ and a group's inner expression — `अभिव्यञ्जकरचना`'s समूह arm reads its वाम too) to
+॰ the ROOT, to arbitrary depth, and reporting whether that root is not a नाम. It is a
+॰ WHITELIST, not a blacklist of shapes — valid is "roots at a name", so there is no
+॰ next shape to miss (no D10). A bare value (`७ ।`, `सत्यम् ।`, a bare group) is not a
+॰ call or access and is never asked. Every real call and every `कोश ॱ क ॱ ख`,
+॰ `कोश अङ्कः ० अन्तः`, `रचना ॱ क्षेत्र`, `मण्डल ॱ वृत्ति arg`, `आरभ्य कोश समाप्तम् अङ्कः ० अन्तः`,
+॰ `आरभ्य युग्मात् ७ समाप्तम् ॱ प` roots at a name and answers असत्यम् — lowered as before.
+॰ Out of line so the lowering's head gains no local and no branch span grows.
+सार्वजनिक वृत्तिः पदसाक्षात्निषेधकिम् आदाय अभिसूचकाङ्क ॱॱ न६४ ददाति बूल आदि
+    यदि अभिसूचकाङ्क समम् ० आदि प्रत्यागमनम् असत्यम् । इति
+    यदि वास्तुॱअभिव्यञ्जककोश ॱ दैर्घ्य न्यूनम् अभिसूचकाङ्क योगः १ आदि प्रत्यागमनम् असत्यम् । इति
+    चरः पदाङ्क ॱॱ न६४ भवति अभिसूचकाङ्क ।
+    चरः पदम् ॱॱ वास्तुॱअभिव्यञ्जक भवति वास्तुॱअभिव्यञ्जककोश अङ्कः पदाङ्क अन्तः ।
+    ॰ only a call or an access/application (not a bare value, and not a bare group)
+    ॰ has a head/base to check — `७ ।`, `सत्यम् ।`, `आरभ्य ७ समाप्तम् ।` pass untouched.
+    चरः चलनीयम् ॱॱ बूल भवति असत्यम् ।
+    यदि पदम् ॱ भेद समम् वास्तुॱक्षेत्राभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+    यदि पदम् ॱ भेद समम् वास्तुॱसूचकाङ्काभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+    यदि पदम् ॱ भेद समम् वास्तुॱखण्डाभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+    यदि पदम् ॱ भेद समम् वास्तुॱआह्वानाभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+    यदि चलनीयम् समम् असत्यम् आदि प्रत्यागमनम् असत्यम् । इति
+    ॰ WALK वाम (base / callee / group-inner) TO THE ROOT, to arbitrary depth. Bounds-
+    ॰ guarded each step; the child index is strictly smaller, so the walk terminates.
+    चरः चालु ॱॱ बूल भवति सत्यम् ।
+    यावत् चालु समम् सत्यम् आदि
+        चलनीयम् भवति असत्यम् ।
+        यदि पदम् ॱ भेद समम् वास्तुॱक्षेत्राभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+        यदि पदम् ॱ भेद समम् वास्तुॱसूचकाङ्काभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+        यदि पदम् ॱ भेद समम् वास्तुॱखण्डाभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+        यदि पदम् ॱ भेद समम् वास्तुॱआह्वानाभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+        यदि पदम् ॱ भेद समम् वास्तुॱसमूहाभिव्यञ्जकभेद आदि चलनीयम् भवति सत्यम् । इति
+        यदि चलनीयम् समम् असत्यम् आदि
+            चालु भवति असत्यम् ।
+        इति अन्यथा आदि
+            पदाङ्क भवति पदम् ॱ वामसूचकाङ्क ।
+            यदि पदाङ्क समम् ० आदि प्रत्यागमनम् सत्यम् । इति
+            यदि वास्तुॱअभिव्यञ्जककोश ॱ दैर्घ्य न्यूनम् पदाङ्क योगः १ आदि प्रत्यागमनम् सत्यम् । इति
+            पदम् भवति वास्तुॱअभिव्यञ्जककोश अङ्कः पदाङ्क अन्तः ।
+        इति
+    इति
+    ॰ `पदम्` is the ROOT. A NAME is a place/routine — OK for every access.
+    यदि पदम् ॱ भेद समम् वास्तुॱनामाभिव्यञ्जकभेद आदि प्रत्यागमनम् असत्यम् । इति
+    ॰ A STRING LITERAL root is a value that DOES support index (`अङ्कः … अन्तः`
+    ॰ → a byte), slice (→ string), and length (`ॱ दैर्घ्य` → scalar), but is NOT a
+    ॰ callee and has no other field. D10 judged only the OUTERMOST access against
+    ॰ this root and so missed a scalar reached THROUGH the chain (length-then-index,
+    ॰ index-then-length, …); D11 below walks the whole chain per-step instead. Any
+    ॰ other non-name root (numeral, boolean, nil, operator, comparison, aggregate)
+    ॰ is no place and no value with a postfix, so it is refused for every access.
+    यदि पदम् ॱ भेद असमम् वास्तुॱउक्ताभिव्यञ्जकभेद आदि प्रत्यागमनम् सत्यम् । इति
+    ॰ D11: string root — WALK the whole postfix chain outer→root, tracking the
+    ॰ RESULT TYPE per step; D1–D10 judged only the OUTERMOST access against the
+    ॰ terminal root, so a scalar reached THROUGH a string chain escaped. The
+    ॰ OUTERMOST access (अभिसूचकाङ्क) may be a string op — index (→ scalar), slice
+    ॰ (→ string) or the `ॱ दैर्घ्य` length field (→ scalar). EVERY DEEPER access
+    ॰ must be a slice (string→string): a deeper index or length yields a SCALAR,
+    ॰ and the access we already passed ABOVE it was therefore applied to a scalar,
+    ॰ which supports no postfix → refuse. A call anywhere, or a non-length field
+    ॰ anywhere, refuses. Groups are transparent — descend through their inner and
+    ॰ count no step. चलनीयम् rides as "is this the OUTERMOST access"; it clears
+    ॰ after the first real (non-group) step. Reuses the five ruled locals only.
+    पदम् भवति वास्तुॱअभिव्यञ्जककोश अङ्कः अभिसूचकाङ्क अन्तः ।
+    चलनीयम् भवति सत्यम् ।
+    चालु भवति सत्यम् ।
+    यावत् चालु समम् सत्यम् आदि
+        ॰ reached the root (string literal, or a name under a transparent group) —
+        ॰ the whole chain above it was valid.
+        यदि पदम् ॱ भेद समम् वास्तुॱउक्ताभिव्यञ्जकभेद आदि प्रत्यागमनम् असत्यम् । इति
+        यदि पदम् ॱ भेद समम् वास्तुॱनामाभिव्यञ्जकभेद आदि प्रत्यागमनम् असत्यम् । इति
+        ॰ a call on a string value is meaningless at any depth.
+        यदि पदम् ॱ भेद समम् वास्तुॱआह्वानाभिव्यञ्जकभेद आदि प्रत्यागमनम् सत्यम् । इति
+        ॰ an index is valid only as the OUTERMOST access — its result is a scalar.
+        यदि पदम् ॱ भेद समम् वास्तुॱसूचकाङ्काभिव्यञ्जकभेद आदि
+            यदि चलनीयम् समम् असत्यम् आदि प्रत्यागमनम् सत्यम् । इति
+        इति
+        ॰ a field is valid only as the OUTERMOST access AND only `ॱ दैर्घ्य`
+        ॰ (→ scalar); a string has no other field.
+        यदि पदम् ॱ भेद समम् वास्तुॱक्षेत्राभिव्यञ्जकभेद आदि
+            यदि चलनीयम् समम् असत्यम् आदि प्रत्यागमनम् सत्यम् । इति
+            यदि पदम् ॱ मूल्यसूचकाङ्क अधिकम् ० आदि
+                यदि पदविभागॱचिह्नककोश ॱ दैर्घ्य बृहत्समम् पदम् ॱ मूल्यसूचकाङ्क आदि
+                    चरः सदस्यचिह्नकम् ॱॱ पदविभागॱचिह्नक भवति पदविभागॱचिह्नककोश अङ्कः आरभ्य पदम् ॱ मूल्यसूचकाङ्क वियोगः १ समाप्तम् अन्तः ।
+                    यदि पदविभागॱचिह्नकपाठः सदस्यचिह्नकम् असमम् आरभ्य उक्तम् दैर्घ्य इति समाप्तम् आदि प्रत्यागमनम् सत्यम् । इति
+                इति अन्यथा आदि प्रत्यागमनम् सत्यम् । इति
+            इति अन्यथा आदि प्रत्यागमनम् सत्यम् । इति
+        इति
+        ॰ slice (string→string) is valid at any depth; index/field validated
+        ॰ above. DESCEND along वाम (base/inner). A non-group step is a real access
+        ॰ and clears the OUTERMOST flag; a group is transparent and keeps it.
+        यदि पदम् ॱ भेद असमम् वास्तुॱसमूहाभिव्यञ्जकभेद आदि चलनीयम् भवति असत्यम् । इति
+        ॰ D13: a SLICE `अङ्कः <lo> अन्तः <hi>` is ONE postfix step (string→string),
+        ॰ NOT index-then-scalar-bound. `parse.t1:1108`/`:1116` build the खण्ड node
+        ॰ OVER a synthetic सूचकाङ्क node — the खण्ड's वाम IS that index node and the
+        ॰ slice's true base is the index node's OWN वाम (this is exactly the shape
+        ॰ `ir.t1:7568` reads to lower a slice: base+start inside the सूचकाङ्क, end
+        ॰ beside it). So step PAST the synthetic index node here: the walk judges the
+        ॰ slice once and never re-judges its inner index as a deeper scalar step —
+        ॰ which wrongly refused a valid string slice. A malformed खण्ड (वाम not a
+        ॰ सूचकाङ्क) is meaningless (lowered to a stub) → refuse.
+        यदि पदम् ॱ भेद समम् वास्तुॱखण्डाभिव्यञ्जकभेद आदि
+            पदाङ्क भवति पदम् ॱ वामसूचकाङ्क ।
+            यदि पदाङ्क समम् ० आदि प्रत्यागमनम् असत्यम् । इति
+            यदि वास्तुॱअभिव्यञ्जककोश ॱ दैर्घ्य न्यूनम् पदाङ्क योगः १ आदि प्रत्यागमनम् असत्यम् । इति
+            पदम् भवति वास्तुॱअभिव्यञ्जककोश अङ्कः पदाङ्क अन्तः ।
+            यदि पदम् ॱ भेद असमम् वास्तुॱसूचकाङ्काभिव्यञ्जकभेद आदि प्रत्यागमनम् सत्यम् । इति
+        इति
+        पदाङ्क भवति पदम् ॱ वामसूचकाङ्क ।
+        यदि पदाङ्क समम् ० आदि प्रत्यागमनम् असत्यम् । इति
+        यदि वास्तुॱअभिव्यञ्जककोश ॱ दैर्घ्य न्यूनम् पदाङ्क योगः १ आदि प्रत्यागमनम् असत्यम् । इति
+        पदम् भवति वास्तुॱअभिव्यञ्जककोश अङ्कः पदाङ्क अन्तः ।
+    इति
+    प्रत्यागमनम् सत्यम् ।
+इति
+
 सार्वजनिक वृत्तिः अभिव्यञ्जकरचना आदाय अभिसूचकाङ्क ॱॱ न६४ ददाति मूल्याङ्क आदि
     ॰ `W-284` — CAPTURED AND CLEARED BEFORE ANYTHING ELSE, including the early
     ॰ return below. A recursive call for a base must not inherit it.
@@ -5219,6 +5344,18 @@
     ॰ expression at all. Rust never sees this case because a &Expression is
     ॰ always a real node; here the arena index has to be checked.
     यदि अभिसूचकाङ्क समम् ० आदि
+        प्रत्यागमनम् मूल्याङ्कनम् ० ।
+    इति
+
+    ॰ ॥ GAP-RETNUMCALL: A CALL OR ACCESS WHOSE HEAD/BASE DOES NOT ROOT AT A NAME IS
+    ॰ REFUSED HERE, NOT LOWERED TO 0 ॥ The single closed check (see
+    ॰ `पदसाक्षात्निषेधकिम्`): a hard refusal (`वर्गविरोधलेखः`, which सेट्स
+    ॰ `वर्गविरोधमस्ति` / `मध्यरूपॱवर्गविरोधमस्ति` and refuses the program on BOTH the
+    ॰ interpreter and native/emit path), reusing the existing `तर्कवर्गविरोधभेद` — no
+    ॰ new refusal name. At the HEAD, before the kind dispatch, so no arm's branch
+    ॰ span grows and the routine gains no local; the predicate is out of line.
+    यदि पदसाक्षात्निषेधकिम् अभिसूचकाङ्क समम् सत्यम् आदि
+        वर्गविरोधलेखः आरभ्य तर्कवर्गविरोधभेद ऽ ० समाप्तम् ।
         प्रत्यागमनम् मूल्याङ्कनम् ० ।
     इति
 

@@ -2,6 +2,11 @@
 
 Earlier releases are described in their `ANNOUNCEMENT-*.md` files. This file starts at v1.1.0.
 
+## v1.2.3
+
+- **Compiler (`crates/sadhana-t1/src/ir.t1`):** a call or an access — member, index, slice or `ॱ दैर्घ्य` length — whose head or base does not ultimately root at a name is now refused at build (reusing the `तर्कवर्गविरोध` class, no new refusal name), where before it was silently lowered to `0`. A per-step result-type walk (`पदसाक्षात्निषेधकिम्`) judges each postfix step by its immediate base type: a name is a place or routine; a string literal supports index (→ byte), slice (→ string) and length (→ scalar); any postfix applied to a scalar, and any call or non-length field on a non-name root (numeral, boolean, nil, operator, comparison or aggregate), is refused. Groups are transparent and a string slice counts as one step, so a valid chain such as `उक्तम् … इति अङ्कः ० अन्तः ३` still builds.
+- **Known gaps:** the standalone web build chain still exits 77; no Windows build.
+
 ## v1.2.2
 
 - **Compiler (`crates/sadhana-t1/src`):** the record region is 1 GiB; `YANTRA_RAM` has one default (2.5 GiB) in `tools/yantra-ram.env`, read by `tools/fixpoint.sh` and the native library. Five library modules are added: `drishya_parse`, `drishya_render`, `ghatana_chalaka`, `jalapatrakara` and `parivartana` (page parse, canonical render, event driver, page builder, update reducer).
