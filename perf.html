@@ -59,6 +59,7 @@ table.perf th{color:var(--ink-2);border-bottom-color:var(--rule-2)}
 <p><strong>New:</strong> <a href="sorting.html">six sorting algorithms in Sanskrit code, against C, Rust and Python</a> (2026-12-11, Apple M5 Max).</p>
 <section class="perf-langs">
 <p>Measured on one host (Apple M1 Mac mini, shared, noisy load), macOS arm64. Native = public Sassembly v1.2.0 package. Median (min-max) of n=5 runs; compile median of 3. All outputs matched by checksum across the five languages. Compilers: Apple clang 17.0.0, rustc 1.92.0, go1.23.4, Python 3.13.2.</p>
+<p style="font-size: 15px; color: var(--ink-3);">As of v1.2.3 (2026-12-21) these figures have not been re-measured. The releases since v1.2.0 — v1.2.1 (packaging, no Python), v1.2.2 and v1.2.2-1 (packaging and library modules), and v1.2.3 (a build-time refusal for a call or access not rooted at a name) — are packaging and compiler-correctness changes to the same code-generation path, not expected to move these run-time numbers; they have not been re-run here.</p>
 <h3>Wall seconds, median (min-max), n=5, run 1 included</h3>
 <div class="perf-wrap"><table class="perf">
 <tr><th>workload</th><th>c</th><th>rust</th><th>go</th><th>python</th><th>native</th></tr>
